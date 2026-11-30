@@ -8,3 +8,4 @@
 #include "test_encoding.h"
 #include "test_translation.h"
 #include "test_key.h"
+#include "test_selection.h"

@@ -5,38 +5,41 @@
 namespace AppSettings
 {
 	Selection::Selection()
-		: m_selection()
-		, m_selectedIndex(0)
+		: m_selectedIndex(0)
 	{
 
 	}
 	Selection::Selection(const Selection& other)
-		: m_selection(other.m_selection)
+		: m_values(other.m_values)
+		, m_labels(other.m_labels)
 		, m_selectedIndex(other.m_selectedIndex)
 	{
 
 	}
 	Selection::Selection(const QStringList& selection)
-		: m_selection(selection)
+		: m_values(selection)
+		, m_labels(selection)
 		, m_selectedIndex(0)
 	{
 
 	}
 	Selection::Selection(const QStringList& selection, size_t currentIndex)
-		: m_selection(selection)
+		: Selection(selection, selection, currentIndex)
+	{
+
+	}
+	Selection::Selection(const QStringList& values, const QStringList& labels, size_t currentIndex)
+		: m_values(values)
+		, m_labels(labels.size() == values.size() ? labels : values)
 		, m_selectedIndex(currentIndex)
 	{
-		if (currentIndex >= (size_t)m_selection.size())
-			currentIndex = (size_t)m_selection.size() - 1;
+		if (m_selectedIndex >= (size_t)m_values.size())
+			m_selectedIndex = m_values.isEmpty() ? 0 : (size_t)m_values.size() - 1;
 	}
 
 	bool Selection::operator==(const Selection& other) const
 	{
-		if (m_selection.size() != other.m_selection.size())
-			return false;
-		if (m_selectedIndex != other.m_selectedIndex)
-			return false;
-		return m_selection == other.m_selection;
+		return m_selectedIndex == other.m_selectedIndex && m_values == other.m_values;
 	}
 	bool Selection::operator!=(const Selection& other) const
 	{
@@ -45,59 +48,48 @@ namespace AppSettings
 
 	bool Selection::select(size_t index)
 	{
-		if (index >= (size_t)m_selection.size())
+		if (index >= (size_t)m_values.size())
 			return false;
 		m_selectedIndex = index;
 		return true;
 	}
 	bool Selection::select(const QString& element)
 	{
-		for (size_t i = 0; i < (size_t)m_selection.size(); ++i)
-		{
-			if (m_selection[i] == element)
-			{
-				m_selectedIndex = i;
-				return true;
-			}
-		}
-		return false;
+		int i = m_values.indexOf(element);
+		if (i < 0)
+			i = m_labels.indexOf(element);
+		if (i < 0)
+			return false;
+		m_selectedIndex = (size_t)i;
+		return true;
+	}
+
+	bool Selection::setLabels(const QStringList& labels)
+	{
+		if (labels.size() != m_values.size())
+			return false;
+		m_labels = labels;
+		return true;
 	}
 
 	QJsonValue Selection::toJson() const
 	{
 		QJsonObject obj;
-		obj["selection"] = QJsonArray::fromStringList(m_selection);
-		obj["selected"] = m_selection[m_selectedIndex];
+		if (!m_values.isEmpty())
+			obj["selected"] = m_values[m_selectedIndex];
 		return obj;
 	}
 	bool Selection::fromJson(const QJsonValue& value)
 	{
-		if(!value.isObject())
+		if (!value.isObject())
 			return false;
-		QJsonObject obj = value.toObject();
-		if (!obj.contains("selection") || !obj.contains("selected"))
+		QJsonValue selected = value.toObject()["selected"];
+		if (!selected.isString())
 			return false;
-		QJsonValue selection = obj["selection"];
-		QJsonValue selected = obj["selected"];
-		if (!selection.isArray() || !selected.isString())
+		int i = m_values.indexOf(selected.toString());
+		if (i < 0)
 			return false;
-		QJsonArray array = selection.toArray();
-		m_selection.clear();
-		for(const auto & val : array)
-		{
-			if (!val.isString())
-				return false;
-			m_selection.push_back(val.toString());
-		}
-		QString selectedStr = selected.toString();
-		for (size_t i = 0; i < (size_t)m_selection.size(); ++i)
-		{
-			if (m_selection[i] == selectedStr)
-			{
-				m_selectedIndex = i;
-				return true;
-			}
-		}
-		return false;
+		m_selectedIndex = (size_t)i;
+		return true;
 	}
 }

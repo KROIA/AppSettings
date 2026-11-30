@@ -95,11 +95,6 @@ namespace AppSettings
 			return QVariant(variantList);
 		}
 		case QJsonValue::Object: {
-			// Check if the Object is a Selection
-			Selection selection;
-			if (selection.fromJson(value))
-				return QVariant::fromValue(selection);
-
 			QVariantMap variantMap;
 			QJsonObject jsonObject = value.toObject();
 			for (auto it = jsonObject.begin(); it != jsonObject.end(); ++it) {
@@ -121,6 +116,14 @@ namespace AppSettings
 
 	QVariant jsonValueToVariant(const QJsonValue& value, const QVariant& typeHint)
 	{
+		if (typeHint.canConvert<Selection>() && typeHint.userType() == qMetaTypeId<Selection>())
+		{
+			// The app's current options are kept, only the selected value is loaded
+			Selection selection = typeHint.value<Selection>();
+			if (!selection.fromJson(value))
+				Logger::logWarning("Unable to load the selected value. Keeping the current selection.");
+			return QVariant::fromValue(selection);
+		}
 		QVariant plain = jsonValueToVariant(value);
 		if (!typeHint.isValid() || !plain.isValid() || plain.userType() == typeHint.userType())
 			return plain;
