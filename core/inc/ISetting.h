@@ -3,11 +3,12 @@
 #include "AppSettings_base.h"
 #include "IJsonSerializable.h"
 #include <QObject>
+#include <QDebug>
 #include <iostream>
 
 namespace AppSettings
 {
-	class ISetting : public QObject, public IJsonSerializable
+	class APP_SETTINGS_API ISetting : public QObject, public IJsonSerializable
 	{
         Q_OBJECT
 	public:

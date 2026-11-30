@@ -13,7 +13,7 @@ namespace AppSettings
 	/// It contains a list of possible options which each are strings.
 	/// Only one can be selected at a time.
 	/// </summary>
-	class Selection
+	class APP_SETTINGS_API Selection
 	{
 		
 	public:
