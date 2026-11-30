@@ -13,6 +13,7 @@ Setting::Setting(const Setting &other)
 {
     m_parameter = other.m_parameter;
     m_default = other.m_default;
+    m_key = other.m_key;
 }
 Setting::Setting(const QString &name, const QVariant &value)
 {
@@ -59,6 +60,7 @@ Setting &Setting::operator=(const Setting &other)
     setName(other.m_parameter.first);
     setValue(other.m_parameter.second);
     m_default = other.m_default;
+    m_key = other.m_key;
     return *this;
 }
 Setting &Setting::operator=(const QVariant &value)
@@ -108,18 +110,18 @@ std::ostream& operator<<(std::ostream& stream, const Setting& setting)
 
 void Setting::save(QJsonObject& settings) const
 {
-    settings[m_parameter.first] = variantToJsonValue(m_parameter.second);
+    settings[getKey()] = variantToJsonValue(m_parameter.second);
 }
 bool Setting::load(const QJsonObject& reader)
 {
-    if (reader.find(m_parameter.first) == reader.end())
+    if (reader.find(getKey()) == reader.end())
     {
         Logger::logError("Unable to read setting: "+ m_parameter.first.toStdString()+" Setting not found");
 		return false;
 	}
 	else
 	{
-        setValue(jsonValueToVariant(reader[m_parameter.first], m_parameter.second));
+        setValue(jsonValueToVariant(reader[getKey()], m_parameter.second));
 		return true;
 	}
 }

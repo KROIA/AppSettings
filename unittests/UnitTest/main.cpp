@@ -9,6 +9,7 @@ TEST_INSTANTIATE(Test_defaults);
 TEST_INSTANTIATE(Test_validation);
 TEST_INSTANTIATE(Test_encoding);
 TEST_INSTANTIATE(Test_translation);
+TEST_INSTANTIATE(Test_key);
 
 int main(int argc, char** argv)
 {

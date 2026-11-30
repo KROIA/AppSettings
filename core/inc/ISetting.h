@@ -23,6 +23,19 @@ namespace AppSettings
         virtual void resetToDefault() = 0;
 
         /// <summary>
+        /// Sets a stable key used to save/load this setting, independent of the (translatable) name.
+        /// An empty key means the key equals the current name.
+        /// </summary>
+        /// <param name="key">Stable key</param>
+        void setKey(const QString& key) { m_key = key; }
+
+        /// <summary>
+        /// Gets the key used to save/load this setting.
+        /// </summary>
+        /// <returns>The stable key, or the name if no key was set</returns>
+        QString getKey() const { return m_key.isEmpty() ? getName() : m_key; }
+
+        /// <summary>
         /// Checks if the current value equals the default value
         /// </summary>
         /// <returns>True, if the value equals the default value</returns>
@@ -64,6 +77,8 @@ namespace AppSettings
     signals:
         void valueChanged();
         void nameChanged();
-		
+
+	protected:
+		QString m_key;
 	};
 }

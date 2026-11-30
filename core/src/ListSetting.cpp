@@ -16,6 +16,7 @@ namespace AppSettings
 		, m_list(other.m_list)
 		, m_defaultList(other.m_defaultList)
 	{
+		m_key = other.m_key;
 
 	}
 	ListSetting::ListSetting(const QString& name)
@@ -47,6 +48,7 @@ namespace AppSettings
 	ListSetting& ListSetting::operator=(const ListSetting& other)
 	{
 		m_name = other.m_name;
+		m_key = other.m_key;
 		m_list = other.m_list;
 		m_defaultList = other.m_defaultList;
 		emit valueChanged();
@@ -80,17 +82,17 @@ namespace AppSettings
 		{
 			list.append(variantToJsonValue(var));
 		}
-		settings[m_name] = list;
+		settings[getKey()] = list;
 	}
 	bool ListSetting::load(const QJsonObject& settings)
 	{
-		if (!settings.contains(m_name))
+		if (!settings.contains(getKey()))
 		{
 			Logger::logError("Unable to read setting: " + m_name.toStdString()
 				+ ". Setting not found");
 			return false;
 		}
-		QJsonValue value = settings[m_name];
+		QJsonValue value = settings[getKey()];
 		if (!value.isArray())
 		{
 			Logger::logError("Unable to read setting: " + m_name.toStdString()

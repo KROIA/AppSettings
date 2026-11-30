@@ -53,6 +53,19 @@ namespace AppSettings
 		const QString &getName() const;
 
 		/// <summary>
+		/// Sets a stable key used to save/load this group, independent of the (translatable) name.
+		/// An empty key means the key equals the current name.
+		/// </summary>
+		/// <param name="key">Stable key</param>
+		void setKey(const QString& key);
+
+		/// <summary>
+		/// Gets the key used to save/load this group.
+		/// </summary>
+		/// <returns>The stable key, or the name if no key was set</returns>
+		QString getKey() const;
+
+		/// <summary>
 		/// Gets the amount of settings in the settings group. (Not including settings in subgroups)
 		/// </summary>
 		/// <returns>The amount of settings in the settings group</returns>
@@ -200,6 +213,7 @@ namespace AppSettings
 		
 
 		QString m_name;
+		QString m_key;
 		std::vector<ISetting*> m_settings;
 		std::vector<SettingsGroup*> m_groups;
 		Validator m_validator;

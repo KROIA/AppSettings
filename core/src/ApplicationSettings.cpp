@@ -172,7 +172,7 @@ namespace AppSettings
 	{
 		for (size_t i = 0; i < m_groups.size(); ++i)
 		{
-			if (m_groups[i]->getName() == name)
+			if (m_groups[i]->getName() == name || m_groups[i]->getKey() == name)
 			{
 				return m_groups[i];
 			}

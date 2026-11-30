@@ -38,7 +38,7 @@ namespace AppSettings
 	{
 		for (size_t i = 0; i < m_groups.size(); ++i)
 		{
-			if (m_groups[i]->getName() == name)
+			if (m_groups[i]->getName() == name || m_groups[i]->getKey() == name)
 			{
 				return m_groups[i];
 			}
@@ -57,7 +57,7 @@ namespace AppSettings
 	{
 		for (size_t i = 0; i < m_settings.size(); ++i)
 		{
-			if (m_settings[i]->getName() == name)
+			if (m_settings[i]->getName() == name || m_settings[i]->getKey() == name)
 			{
 				return m_settings[i];
 			}
@@ -185,9 +185,17 @@ namespace AppSettings
 		return success;
 	}
 
+	void SettingsGroup::setKey(const QString& key)
+	{
+		m_key = key;
+	}
+	QString SettingsGroup::getKey() const
+	{
+		return m_key.isEmpty() ? m_name : m_key;
+	}
 	QString SettingsGroup::getGroupKey() const
 	{
-		return m_name;
+		return getKey();
 	}
 
 	 

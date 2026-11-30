@@ -14,6 +14,7 @@ namespace AppSettings
 		, m_map(other.m_map)
 		, m_defaultMap(other.m_defaultMap)
 	{
+		m_key = other.m_key;
 
 	}
 	MapSetting::MapSetting(const QString& name)
@@ -63,6 +64,7 @@ namespace AppSettings
 	MapSetting& MapSetting::operator=(const MapSetting& other)
 	{
 		m_name = other.m_name;
+		m_key = other.m_key;
 		m_map.clear();
 		m_map.reserve(other.m_map.size());
 		for (size_t i = 0; i < other.m_map.size(); ++i)
@@ -195,17 +197,17 @@ namespace AppSettings
 			obj["Val"] = variantToJsonValue(it->second);
 			mapObject.append(obj);
 		}
-		settings[m_name] = mapObject;
+		settings[getKey()] = mapObject;
 	}
 	bool MapSetting::load(const QJsonObject& settings)
 	{
-		if (!settings.contains(m_name))
+		if (!settings.contains(getKey()))
 		{
 			Logger::logError("Unable to read setting: " + m_name.toStdString()
 				+ ". Setting not found");
 			return false;
 		}
-		QJsonValue value = settings[m_name];
+		QJsonValue value = settings[getKey()];
 		if (!value.isArray())
 		{
 			Logger::logError("Unable to read setting: " + m_name.toStdString()
