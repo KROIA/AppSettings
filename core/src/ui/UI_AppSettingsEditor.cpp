@@ -100,6 +100,14 @@ namespace AppSettings
 				emit cancelled();
 		}
 
+		void UI_AppSettingsEditor::showMessage(const QString& message, bool isError)
+		{
+			if (isError)
+				QMessageBox::warning(this, tr("Ungültige Einstellungen"), message);
+			else
+				QMessageBox::information(this, tr("Hinweis"), message);
+		}
+
 		void UI_AppSettingsEditor::closeWindow()
 		{
 			hide();
@@ -276,6 +284,7 @@ namespace AppSettings
 			}
 
 			QString message;
+			QString warnings;
 			{
 				std::vector<QSignalBlocker> blockers;
 				blockers.reserve(touched.size());
@@ -292,15 +301,20 @@ namespace AppSettings
 					message = group->validate();
 					if (!message.isEmpty())
 						break;
+					const QString groupWarnings = group->validateWarnings();
+					if (!groupWarnings.isEmpty())
+						warnings += (warnings.isEmpty() ? "" : "\n") + groupWarnings;
 				}
 				for (const auto& r : restore)
 					r();
 			}
 			if (!message.isEmpty())
 			{
-				QMessageBox::warning(this, tr("Ungültige Einstellungen"), message);
+				showMessage(message, true);
 				return;
 			}
+			if (!warnings.isEmpty())
+				showMessage(warnings, false);
 
 			for(auto& it : m_listViewWidgets)
 			{

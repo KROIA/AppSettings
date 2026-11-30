@@ -129,6 +129,19 @@ namespace AppSettings
 		QString validate() const;
 
 		/// <summary>
+		/// Sets the warning validator of this group. Its messages are shown by the editor on Save,
+		/// but they do not block saving. An empty validator removes the check.
+		/// </summary>
+		/// <param name="validator">Function which returns an empty string if there is nothing to warn about, otherwise a message</param>
+		void setWarningValidator(Validator validator);
+
+		/// <summary>
+		/// Runs the warning validator of this group, then those of all subgroups (recursive).
+		/// </summary>
+		/// <returns>All non-empty messages joined by newline, or an empty string if there are no warnings</returns>
+		QString validateWarnings() const;
+
+		/// <summary>
 		/// Serializes the group to a string with the format:
 		/// "{ name
 		///		[0] name1 = value1
@@ -217,5 +230,6 @@ namespace AppSettings
 		std::vector<ISetting*> m_settings;
 		std::vector<SettingsGroup*> m_groups;
 		Validator m_validator;
+		Validator m_warningValidator;
 	};
 }

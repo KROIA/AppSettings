@@ -61,6 +61,14 @@ namespace AppSettings
 			/// </summary>
 			void cancelled();
 
+		protected:
+			/// <summary>
+			/// Shows a validation message to the user. Overridable so the editor can be tested without a modal box.
+			/// </summary>
+			/// <param name="message">Text to show</param>
+			/// <param name="isError">True for an error which blocks saving, false for a warning</param>
+			virtual void showMessage(const QString& message, bool isError);
+
 		private slots:
 			void onTreeWidgetSelecionChanged(QTreeWidgetItem* current, QTreeWidgetItem* previous);
 

@@ -32,6 +32,11 @@
         <source>Ungültige Einstellungen</source>
         <translation>Invalid settings</translation>
     </message>
+    <message>
+        <location filename="../src/ui/UI_AppSettingsEditor.cpp" line="103"/>
+        <source>Hinweis</source>
+        <translation>Notice</translation>
+    </message>
 </context>
 <context>
     <name>UI_AppSettingsEditor</name>

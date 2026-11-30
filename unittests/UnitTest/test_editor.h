@@ -19,12 +19,14 @@ public:
 	{
 		ADD_TEST(Test_editor::chosenGroups);
 		ADD_TEST(Test_editor::cancelSignals);
+		ADD_TEST(Test_editor::warnings);
 	}
 
 private:
 	class Group : public AppSettings::SettingsGroup
 	{
 	public:
+		using SettingsGroup::addGroup;
 		Group(const QString& name)
 			: SettingsGroup(name)
 			, m_value("Value", 1)
@@ -44,6 +46,18 @@ private:
 			addGroup(m_group);
 		}
 		Group m_group;
+	};
+
+	class TestEditor : public AppSettings::UI::UI_AppSettingsEditor
+	{
+	public:
+		QStringList m_errors;
+		QStringList m_warnings;
+	protected:
+		void showMessage(const QString& message, bool isError) override
+		{
+			(isError ? m_errors : m_warnings) << message;
+		}
 	};
 
 	static QApplication& app()
@@ -122,6 +136,43 @@ private:
 		editor.show();
 		editor.close();
 		TEST_ASSERT(cancelled == 2 && saved == 0);
+		TEST_ASSERT(!QFile::exists(a.getFilePath()));
+	}
+
+	TEST_FUNCTION(warnings)
+	{
+		TEST_START;
+		app();
+
+		QTemporaryDir dir;
+		Owner a(dir.path(), "A");
+		Group child("Child");
+		a.m_group.addGroup(child);
+		TEST_ASSERT(a.m_group.validateWarnings().isEmpty());
+		a.m_group.setWarningValidator([](const AppSettings::SettingsGroup&) { return QString("w1"); });
+		child.setWarningValidator([](const AppSettings::SettingsGroup&) { return QString("w2"); });
+		TEST_ASSERT(a.m_group.validateWarnings() == "w1\nw2");
+		TEST_ASSERT(a.m_group.validate().isEmpty());
+
+		TestEditor editor;
+		int saved = 0;
+		QObject::connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::saved, [&saved] { ++saved; });
+		editor.setGroups({ &a.m_group });
+		editor.show();
+		QPushButton* save = editor.findChild<QPushButton*>("save_pushButton");
+		TEST_ASSERT(save);
+		save->click();
+		TEST_ASSERT(saved == 1 && editor.m_errors.isEmpty());
+		TEST_ASSERT(editor.m_warnings == QStringList{ "w1\nw2" });
+		TEST_ASSERT(QFile::exists(a.getFilePath()));
+		QFile::remove(a.getFilePath());
+
+		// An error still blocks
+		a.m_group.setValidator([](const AppSettings::SettingsGroup&) { return QString("bad"); });
+		editor.show();
+		save->click();
+		TEST_ASSERT(saved == 1 && editor.m_errors == QStringList{ "bad" });
+		TEST_ASSERT(editor.isVisible());
 		TEST_ASSERT(!QFile::exists(a.getFilePath()));
 	}
 };

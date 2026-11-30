@@ -105,6 +105,28 @@ namespace AppSettings
 		return QString();
 	}
 
+	void SettingsGroup::setWarningValidator(Validator validator)
+	{
+		m_warningValidator = std::move(validator);
+	}
+	QString SettingsGroup::validateWarnings() const
+	{
+		QStringList messages;
+		if (m_warningValidator)
+		{
+			QString message = m_warningValidator(*this);
+			if (!message.isEmpty())
+				messages << message;
+		}
+		for (const SettingsGroup* group : m_groups)
+		{
+			QString message = group->validateWarnings();
+			if (!message.isEmpty())
+				messages << message;
+		}
+		return messages.join(QChar('\n'));
+	}
+
 	QString SettingsGroup::toString() const
 	{
 		return toString_internal(0)+"\n";
