@@ -44,3 +44,12 @@ lib
 installation
 LICENSE.APACHE
 LICENSE.MIT
+.claude
+CLAUDE.md
+/settings/
+
+# Claude Code
+.mcp.json
+.tracker/
+.claude/settings.local.json
+.claude/agent-memory-local/
