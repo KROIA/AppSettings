@@ -5,12 +5,17 @@
 
 namespace AppSettings
 {
+	namespace UI
+	{
+		class UI_AppSettingsEditor;
+	}
 	/// <summary>
 	/// This class will be the main class for the application settings in a project.
 	/// It will be used to save and load the settings of the application.
 	/// </summary>
 	class APP_SETTINGS_API ApplicationSettings: public QObject
 	{
+		friend UI::UI_AppSettingsEditor;
 		Q_OBJECT
 	public:
 		/// <summary>

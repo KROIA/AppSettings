@@ -9,3 +9,4 @@
 #include "test_translation.h"
 #include "test_key.h"
 #include "test_selection.h"
+#include "test_editor.h"

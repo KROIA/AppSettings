@@ -14,7 +14,9 @@
 #include "Utilities.h"
 
 #include <QMessageBox>
+#include <QCloseEvent>
 #include <QSignalBlocker>
+#include <algorithm>
 #include <functional>
 
 namespace AppSettings
@@ -56,6 +58,48 @@ namespace AppSettings
 			}
 		}
 
+		void UI_AppSettingsEditor::setGroups(const std::vector<SettingsGroup*>& groups)
+		{
+			m_groups = groups;
+			if (isVisible())
+				applySettingGroupsToUI();
+		}
+
+		const std::vector<SettingsGroup*>& UI_AppSettingsEditor::getGroups() const
+		{
+			return m_groups;
+		}
+
+		std::vector<SettingsGroup*> UI_AppSettingsEditor::getEffectiveGroups() const
+		{
+			return m_groups.empty() ? SettingsGroup::getRootGroups() : m_groups;
+		}
+
+		std::vector<ApplicationSettings*> UI_AppSettingsEditor::getOwners(const std::vector<SettingsGroup*>& groups)
+		{
+			std::vector<ApplicationSettings*> owners;
+			for (ApplicationSettings* instance : ApplicationSettings::getInstances())
+			{
+				for (SettingsGroup* group : groups)
+				{
+					if (std::find(instance->m_groups.begin(), instance->m_groups.end(), group) != instance->m_groups.end())
+					{
+						owners.push_back(instance);
+						break;
+					}
+				}
+			}
+			return owners;
+		}
+
+		void UI_AppSettingsEditor::closeEvent(QCloseEvent* event)
+		{
+			// Save and Cancel hide the window without a close event, so this is the window's own close button
+			QWidget::closeEvent(event);
+			if (event->isAccepted() && isVisible())
+				emit cancelled();
+		}
+
 		void UI_AppSettingsEditor::closeWindow()
 		{
 			hide();
@@ -77,7 +121,7 @@ namespace AppSettings
 
 			m_listViewWidgets.clear();
 
-			std::vector<SettingsGroup*>& groups = SettingsGroup::getRootGroups();
+			const std::vector<SettingsGroup*> groups = getEffectiveGroups();
 			for (size_t i = 0; i < groups.size(); ++i)
 			{
 				QTreeWidgetItem* settingGroupElement = new QTreeWidgetItem(m_treeWidget);
@@ -243,7 +287,7 @@ namespace AppSettings
 					for (const auto& widget : it.second)
 						widget->saveSetting();
 				}
-				for (const SettingsGroup* group : SettingsGroup::getRootGroups())
+				for (const SettingsGroup* group : getEffectiveGroups())
 				{
 					message = group->validate();
 					if (!message.isEmpty())
@@ -265,12 +309,15 @@ namespace AppSettings
 					it.second[i]->saveSetting();
 				}
 			}
-			ApplicationSettings::saveAll();
+			for (const ApplicationSettings* owner : getOwners(getEffectiveGroups()))
+				owner->save();
 			closeWindow();
+			emit saved();
 		}
 		void UI_AppSettingsEditor::on_cancel_pushButton_clicked()
 		{
 			closeWindow();
+			emit cancelled();
 		}
 		void UI_AppSettingsEditor::applyFilter()
 		{

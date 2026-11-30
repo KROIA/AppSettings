@@ -11,6 +11,7 @@ TEST_INSTANTIATE(Test_encoding);
 TEST_INSTANTIATE(Test_translation);
 TEST_INSTANTIATE(Test_key);
 TEST_INSTANTIATE(Test_selection);
+TEST_INSTANTIATE(Test_editor);
 
 int main(int argc, char** argv)
 {
