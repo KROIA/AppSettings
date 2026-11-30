@@ -42,8 +42,54 @@ QString message = m_shortcuts.validate(); // runs the validators of the group an
 On Save, the editor validates the edited values of all groups first.
 If a validator returns a message, it is shown, nothing is saved and the editor stays open.
 
+Warnings do not block saving:
+```cpp
+m_shortcuts.setWarningValidator([this](const AppSettings::SettingsGroup&) -> QString
+{
+    if (m_rotate.getValue().isEmpty())
+        return "Rotate has no shortcut";
+    return QString(); // no warning
+});
+QString warnings = m_shortcuts.validateWarnings(); // group and subgroups, messages joined by newline
+```
+`setWarningValidator` takes the same `Validator` type as `setValidator`. On Save, errors from `setValidator` still block. Otherwise the warnings are shown in an info box ("Hinweis", English "Notice") and the settings are saved.
+
+### Limit the editor to some groups, saved/cancelled signals
+```cpp
+AppSettings::UI::UI_AppSettingsEditor editor(...);
+editor.setGroups({&m_shortcuts, &m_general});   // show and validate only these root groups; getGroups() returns them
+connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::saved,     &dialog, &QDialog::accept);
+connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::cancelled, &dialog, &QDialog::reject);
+```
+An empty list (default) shows all root groups. The groups must outlive the editor.
+`saved()` is emitted after Save succeeded, `cancelled()` on the Cancel button or the window close button.
+Save writes only the `ApplicationSettings` files that own a shown group; other settings files are not touched.
+
 ### Filter in the editor
 The filter field above the settings list shows only the settings whose name or saved value contains the typed text (case insensitive).
+
+### Stable keys (translated names)
+A setting or group is saved under its name by default. If the name is translated, a saved file would no longer match after a language switch. Set a fixed key to avoid that:
+```cpp
+m_rotate.setKey("rotate");            // ISetting::setKey / getKey
+m_shortcuts.setKey("shortcuts");      // SettingsGroup::setKey / getKey
+m_rotate.setName(tr("Rotate"));       // display name may change per language
+```
+The key is the JSON key on save and load; the name is only displayed. An empty key (default) uses the name, so existing files stay unchanged.
+`SettingsGroup::getSetting()`, `SettingsGroup::getGroup()` and `ApplicationSettings::getGroup()` find an entry by key or name.
+Changing a key later has the same effect as renaming: values saved under the old key are not loaded.
+
+### Selection with values and labels
+A `Selection` has stable values (saved in the file) and labels (shown to the user), so labels can be translated:
+```cpp
+AppSettings::Selection sel({"low", "high"}, {tr("Low"), tr("High")}, 0); // values, labels, current index
+sel.setLabels({tr("Low"), tr("High")});   // call on language change; returns false and changes nothing if the size differs
+QString value = sel.getSelectedValue();   // "low" / "high"
+QString label = sel.getSelected();        // translated label (getSelection() returns the labels too)
+sel.select("high");                       // matches a value first, then a label
+```
+`getValues()` returns the values. `Selection(list)` and `Selection(list, index)` still work, labels are then equal to the values. If the label list has a different size than the values, the labels are set to the values.
+The file stores only the selected value: `{"selected":"high"}`. On load the options and labels of the application are kept. Old files with `{"selection":[...],"selected":"x"}` still load. If the saved value is unknown, the current selection is kept and a warning is logged.
 
 ### Translations
 The UI texts are German. Call `installTranslator()` after creating the `QApplication` to show them in another language:
@@ -63,3 +109,10 @@ After changing UI texts, update the `.ts` files with the `AppSettings_lupdate` t
 ```
 cmake --build build/x64-Debug --target AppSettings_lupdate
 ```
+
+## Changelog
+
+| Version | Date | Notes |
+|---|---|---|
+| [1.2.0](changelogs/1.2.0.md) | unreleased | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
+| [1.1.0](changelogs/1.1.0.md) | unreleased | Key sequences, default values and reset, validation, editor filter, translations |
