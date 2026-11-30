@@ -114,5 +114,5 @@ cmake --build build/x64-Debug --target AppSettings_lupdate
 
 | Version | Date | Notes |
 |---|---|---|
-| [1.2.0](changelogs/1.2.0.md) | unreleased | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
-| [1.1.0](changelogs/1.1.0.md) | unreleased | Key sequences, default values and reset, validation, editor filter, translations |
+| [1.2.0](changelogs/1.2.0.md) | 2026-12-01 | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
+| [1.1.0](changelogs/1.1.0.md) | included in 1.2.0 | Key sequences, default values and reset, validation, editor filter, translations |
