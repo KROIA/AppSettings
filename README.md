@@ -153,6 +153,6 @@ cmake --build build/x64-Debug --target AppSettings_lupdate
 
 | Version | Date | Notes |
 |---|---|---|
-| [1.3.0](changelogs/1.3.0.md) | unreleased | Colour settings, descriptions, aligned rows, collapsible sections, custom group pages (GitHub #6–#10) |
+| [1.3.0](changelogs/1.3.0.md) | 2026-12-09 | Colour settings, descriptions, aligned rows, collapsible sections, custom group pages (GitHub #6–#10) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-01 | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
 | [1.1.0](changelogs/1.1.0.md) | included in 1.2.0 | Key sequences, default values and reset, validation, editor filter, translations |
