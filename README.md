@@ -10,6 +10,14 @@ AppSettings::Setting m_comment = AppSettings::Setting("Comment", QKeySequence("C
 A `QKeySequence` is saved as portable text, e.g. `"Ctrl+K, Ctrl+C"`. An empty sequence means "no shortcut".
 The editor shows a key capture field with a clear button.
 
+### Colour settings
+```cpp
+AppSettings::Setting m_wire = AppSettings::Setting("Colour", QColor("#1a73e8"));
+AppSettings::Setting m_theme = AppSettings::Setting("Accent", QColor()); // "no colour" = use the theme's default
+```
+A `QColor` is saved as `"#rrggbb"`, or `"#aarrggbb"` if alpha is not 255. An invalid `QColor` is saved as `""` and loads back invalid.
+The editor shows a colour button (opens `QColorDialog`), a text field for `#rrggbb` and a clear button. Their objectNames are `colour_button`, `colour_lineEdit` and `colour_clearButton`.
+
 ### Types are kept on load
 ```cpp
 AppSettings::Setting m_count = AppSettings::Setting("Count", 5);
@@ -66,7 +74,38 @@ An empty list (default) shows all root groups. The groups must outlive the edito
 Save writes only the `ApplicationSettings` files that own a shown group; other settings files are not touched.
 
 ### Filter in the editor
-The filter field above the settings list shows only the settings whose name or saved value contains the typed text (case insensitive).
+The filter field above the settings list shows only the settings whose name, description or saved value contains the typed text (case insensitive).
+
+### Descriptions (tooltips)
+```cpp
+m_rotate.setDescription("edit.rotate: rotates the selection"); // ISetting::setDescription / getDescription
+```
+The editor shows the description as the tooltip of the row's label and input. It is not saved.
+
+### Aligned rows
+```cpp
+editor.setInputMinimumWidth(220); // 0 (default) = default row layout
+```
+Labels are left-aligned and take the free space; every input gets this width and sits right-aligned with its reset button, so all rows line up.
+
+### Collapsible sections
+```cpp
+m_bitStyle.setDisplayAsSection(true);  // a child group of m_wireStyles
+m_intStyle.setDisplayAsSection(true);
+```
+A section has no node in the group tree. Its parent's page shows it as a collapsible header (objectName `section_<key>`) with its rows beneath, collapsed by default. A section shows its own settings only; root groups are always tree nodes.
+The expanded state is kept while the editor is open. The filter also searches collapsed sections: a section with a match expands, one without is hidden. "Reset group" and Save include the section rows.
+
+### Custom pages, select a group by key
+```cpp
+editor.setGroupPage(&m_scripts, new ScriptsPage, /*showFilter*/ false); // the editor owns the page
+editor.show();
+editor.selectGroup("scripts");     // by SettingsGroup::getKey(), independent of the translated name
+editor.selectGroup(&m_scripts);    // or by pointer
+```
+While the group is selected, the page replaces the settings list (and the filter field unless `showFilter` is true); the group's own settings are not shown as rows.
+`setGroupPage(group, nullptr)` removes the page and gives it back to the caller. Every tree item holds its group key as `Qt::UserRole` data.
+`selectGroup` works while the editor is shown (the tree is built on show) and returns false for an unknown group.
 
 ### Stable keys (translated names)
 A setting or group is saved under its name by default. If the name is translated, a saved file would no longer match after a language switch. Set a fixed key to avoid that:
@@ -114,5 +153,6 @@ cmake --build build/x64-Debug --target AppSettings_lupdate
 
 | Version | Date | Notes |
 |---|---|---|
+| [1.3.0](changelogs/1.3.0.md) | unreleased | Colour settings, descriptions, aligned rows, collapsible sections, custom group pages (GitHub #6–#10) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-01 | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
 | [1.1.0](changelogs/1.1.0.md) | included in 1.2.0 | Key sequences, default values and reset, validation, editor filter, translations |
