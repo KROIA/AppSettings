@@ -35,6 +35,13 @@ namespace AppSettings
             /// <param name="placeholder">Placeholder text, already translated by the caller</param>
             void setPlaceholder(const QString& placeholder);
 
+            /// <summary>
+            /// False: the colour dialog has no alpha channel and getValue() returns opaque colours.
+            /// Applies to the fields created by the next setValue(). Default: true.
+            /// </summary>
+            /// <param name="allowed">False to force opaque colours</param>
+            void setColourAlpha(bool allowed);
+
         signals:
             void valueChanged();
         private:
@@ -43,6 +50,7 @@ namespace AppSettings
             QVBoxLayout* m_layout;
             QVariant m_value;
             QString m_placeholder;
+            bool m_colourAlpha = true;
             QPointer<QLineEdit> m_colourEdit;
             QPointer<QKeySequenceEdit> m_keyEdit;
         };

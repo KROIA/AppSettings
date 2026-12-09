@@ -22,6 +22,7 @@ public:
 		ADD_TEST(Test_types::listAndMap);
 		ADD_TEST(Test_types::colour);
 		ADD_TEST(Test_types::wrongType);
+		ADD_TEST(Test_types::colourAlpha);
 	}
 
 private:
@@ -221,5 +222,36 @@ private:
 		failed = 0;
 		TEST_ASSERT(loaded.loadFromJson(loaded.saveToJson()));
 		TEST_ASSERT(failed == 0);
+	}
+
+	TEST_FUNCTION(colourAlpha)
+	{
+		TEST_START;
+
+		TypeSettings settings;
+		AppSettings::Setting& alpha = settings.m_group.m_alpha; // default (0, 170, 85, 128)
+		TEST_ASSERT(alpha.hasColourAlpha());
+		QJsonObject json = settings.saveToJson();
+
+		alpha.setColourAlpha(false);
+		TEST_ASSERT(!alpha.hasColourAlpha());
+		TEST_ASSERT(alpha.getValue().value<QColor>() == QColor(0, 170, 85));
+		TEST_ASSERT(alpha.getDefaultValue().value<QColor>() == QColor(0, 170, 85));
+
+		alpha.setValue(QColor(255, 0, 0, 128));
+		TEST_ASSERT(alpha.getValue().value<QColor>() == QColor(255, 0, 0));
+
+		// A loaded "#8000aa55" is made opaque and saved as "#rrggbb"
+		TEST_ASSERT(settings.loadFromJson(json));
+		TEST_ASSERT(alpha.getValue().value<QColor>().alpha() == 255);
+		TEST_ASSERT(settings.saveToJson()["Group"].toObject()["Alpha"].toString() == "#00aa55");
+
+		// "No colour" stays invalid
+		alpha.setValue(QColor());
+		TEST_ASSERT(!alpha.getValue().value<QColor>().isValid());
+
+		// Other colours still keep their alpha
+		settings.m_group.m_colour.setValue(QColor(1, 2, 3, 4));
+		TEST_ASSERT(settings.m_group.m_colour.getValue().value<QColor>().alpha() == 4);
 	}
 };

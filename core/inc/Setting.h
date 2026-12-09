@@ -153,6 +153,20 @@ namespace AppSettings
             /// <returns>The placeholder, empty for the library's default</returns>
             const QString& getPlaceholder() const { return m_placeholder; }
 
+            /// <summary>
+            /// Allows or forbids a transparent colour. With false, the colour value (current, default and loaded)
+            /// is made opaque (alpha 255), it is saved as "#rrggbb" and the editor's colour dialog has no alpha channel.
+            /// Default: true. Only affects QColor values.
+            /// </summary>
+            /// <param name="allowed">False to force opaque colours</param>
+            void setColourAlpha(bool allowed);
+
+            /// <summary>
+            /// Gets the value set by setColourAlpha().
+            /// </summary>
+            /// <returns>True, if the colour may have alpha</returns>
+            bool hasColourAlpha() const { return m_colourAlpha; }
+
         protected:
 
             /// <summary>
@@ -179,6 +193,7 @@ namespace AppSettings
             std::pair<QString,QVariant> m_parameter;
             QVariant m_default;
             QString m_placeholder;
+            bool m_colourAlpha = true;
     };
 
 }

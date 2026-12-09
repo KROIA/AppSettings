@@ -174,7 +174,8 @@ namespace AppSettings
 						});
 					connect(colorButton, &QToolButton::clicked, this, [this, lineEdit]
 						{
-							const QColor color = QColorDialog::getColor(QColor(lineEdit->text()), this, QString(), QColorDialog::ShowAlphaChannel);
+							const QColor color = QColorDialog::getColor(QColor(lineEdit->text()), this, QString(),
+								m_colourAlpha ? QColorDialog::ShowAlphaChannel : QColorDialog::ColorDialogOptions());
 							if (color.isValid())
 								lineEdit->setText(colorToText(color));
 						});
@@ -208,7 +209,12 @@ namespace AppSettings
             // Get the value of the input field
             QVariant value;
             if (m_colourEdit)
-                return QVariant::fromValue(QColor(m_colourEdit->text())); // Empty or unparsable text = invalid colour
+            {
+                QColor color(m_colourEdit->text()); // Empty or unparsable text = invalid colour
+                if (!m_colourAlpha && color.isValid())
+                    color.setAlpha(255);
+                return QVariant::fromValue(color);
+            }
             if (m_keyEdit)
                 return QVariant::fromValue(m_keyEdit->keySequence());
             QLayoutItem* item = m_layout->itemAt(0);
@@ -254,6 +260,11 @@ namespace AppSettings
         void DynamicInputWidget::setPlaceholder(const QString& placeholder)
         {
             m_placeholder = placeholder;
+        }
+
+        void DynamicInputWidget::setColourAlpha(bool allowed)
+        {
+            m_colourAlpha = allowed;
         }
 
         void DynamicInputWidget::clearLayout()

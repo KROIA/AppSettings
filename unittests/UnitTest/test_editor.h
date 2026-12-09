@@ -238,6 +238,16 @@ private:
 		text->setObjectName("renamed");
 		TEST_ASSERT(input.getValue().userType() == QMetaType::QColor);
 		TEST_ASSERT(input.getValue().value<QColor>() == QColor("#123456"));
+
+		// Alpha disabled: a typed "#aarrggbb" is read as opaque
+		input.setColourAlpha(false);
+		input.setValue(QColor("#1a73e8"));
+		QLineEdit* opaqueText = input.findChild<QLineEdit*>("colour_lineEdit");
+		TEST_ASSERT(opaqueText);
+		if (!opaqueText)
+			return;
+		opaqueText->setText("#80ff0000");
+		TEST_ASSERT(input.getValue().value<QColor>() == QColor(255, 0, 0));
 	}
 
 	TEST_FUNCTION(placeholder)

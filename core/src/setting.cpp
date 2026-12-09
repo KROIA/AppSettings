@@ -1,5 +1,6 @@
 #include "setting.h"
 #include "Utilities.h"
+#include <QColor>
 
 namespace AppSettings
 {
@@ -14,6 +15,8 @@ Setting::Setting(const Setting &other)
     m_parameter = other.m_parameter;
     m_default = other.m_default;
     m_key = other.m_key;
+    m_placeholder = other.m_placeholder;
+    m_colourAlpha = other.m_colourAlpha;
 }
 Setting::Setting(const QString &name, const QVariant &value)
 {
@@ -57,6 +60,8 @@ bool Setting::operator!=(const QVariant& otherValue)
 
 Setting &Setting::operator=(const Setting &other)
 {
+    m_placeholder = other.m_placeholder;
+    m_colourAlpha = other.m_colourAlpha;
     setName(other.m_parameter.first);
     setValue(other.m_parameter.second);
     m_default = other.m_default;
@@ -139,11 +144,31 @@ bool Setting::load(const QJsonObject& reader)
 	}
 }
 
+// Removes the alpha of a valid colour, other values stay as they are
+static QVariant opaque(const QVariant& value)
+{
+    if (value.userType() != QMetaType::QColor)
+        return value;
+    QColor color = value.value<QColor>();
+    if (color.isValid())
+        color.setAlpha(255);
+    return QVariant::fromValue(color);
+}
+
 void Setting::setValue(const QVariant &value)
 {
-    if(m_parameter.second == value) return;
-    m_parameter.second = value;
+    const QVariant v = m_colourAlpha ? value : opaque(value);
+    if(m_parameter.second == v) return;
+    m_parameter.second = v;
     emit valueChanged();
+}
+void Setting::setColourAlpha(bool allowed)
+{
+    m_colourAlpha = allowed;
+    if (allowed)
+        return;
+    m_default = opaque(m_default);
+    setValue(m_parameter.second);
 }
 void Setting::setName(const QString &name)
 {
