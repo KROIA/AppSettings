@@ -215,6 +215,14 @@ namespace AppSettings
 	{
 		return m_key.isEmpty() ? m_name : m_key;
 	}
+	void SettingsGroup::setDisplayAsSection(bool section)
+	{
+		m_displayAsSection = section;
+	}
+	bool SettingsGroup::isDisplayedAsSection() const
+	{
+		return m_displayAsSection;
+	}
 	QString SettingsGroup::getGroupKey() const
 	{
 		return getKey();

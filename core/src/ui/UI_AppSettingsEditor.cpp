@@ -130,6 +130,8 @@ namespace AppSettings
 		{
 			hide();
 			m_listViewWidgets.clear();
+			m_sectionHeaders.clear();
+			m_currentVisibleGroup = nullptr;
 		}
 
 		void UI_AppSettingsEditor::showEvent(QShowEvent* event)
@@ -146,6 +148,8 @@ namespace AppSettings
 			connect(m_treeWidget, &QTreeWidget::currentItemChanged, this, &UI_AppSettingsEditor::onTreeWidgetSelecionChanged);
 
 			m_listViewWidgets.clear();
+			m_sectionHeaders.clear();
+			m_currentVisibleGroup = nullptr;
 
 			const std::vector<SettingsGroup*> groups = getEffectiveGroups();
 			for (size_t i = 0; i < groups.size(); ++i)
@@ -167,62 +171,99 @@ namespace AppSettings
 			}
 
 		}
+		std::vector<SettingsGroup*> UI_AppSettingsEditor::getSections(const SettingsGroup* group)
+		{
+			std::vector<SettingsGroup*> sections;
+			for (SettingsGroup* child : group->getGroups())
+			{
+				if (child->isDisplayedAsSection())
+					sections.push_back(child);
+			}
+			return sections;
+		}
+
+		const std::vector<std::shared_ptr<ISettingsWidget>>& UI_AppSettingsEditor::getRows(SettingsGroup* group)
+		{
+			auto it = m_listViewWidgets.find(group);
+			if (it != m_listViewWidgets.end())
+				return it->second;
+			std::vector<std::shared_ptr<ISettingsWidget>>& rows = m_listViewWidgets[group];
+			for (ISetting* setting : group->getSettings())
+			{
+				if (ISettingsWidget* w = createSettingsWidget(setting))
+					rows.push_back(std::shared_ptr<ISettingsWidget>(w));
+			}
+			return rows;
+		}
+
+		QToolButton* UI_AppSettingsEditor::getSectionHeader(SettingsGroup* section)
+		{
+			std::shared_ptr<QToolButton>& header = m_sectionHeaders[section];
+			if (!header)
+			{
+				header = std::make_shared<QToolButton>();
+				header->setObjectName("section_" + section->getKey());
+				header->setText(section->getName());
+				header->setCheckable(true);
+				header->setAutoRaise(true);
+				header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+				header->setArrowType(Qt::RightArrow);
+				QToolButton* button = header.get();
+				connect(button, &QToolButton::toggled, this, [this, button](bool expanded)
+					{
+						button->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+						applyFilter();
+					});
+			}
+			return header.get();
+		}
+
 		void UI_AppSettingsEditor::showSettingsGroup(SettingsGroup* group)
 		{
 			if (!group)
 				return;
-		//	if (m_currentVisibleGroup == group)
-		//		return;
-			//for (size_t i = 0; i < m_listViewWidgets.size(); ++i)
-			//	delete m_listViewWidgets[i];
+			QLayout* layout = m_scrollArea->widget()->layout();
+			auto take = [layout](QWidget* w)
+				{
+					layout->removeWidget(w);
+					w->hide();
+				};
+			auto put = [layout](QWidget* w)
+				{
+					layout->addWidget(w);
+					w->show();
+				};
+
 			if (m_currentVisibleGroup)
 			{
-				// Remove all widgets from the layout
-				const auto& it = m_listViewWidgets.find(m_currentVisibleGroup);
-				if (it != m_listViewWidgets.end())
+				// Remove the rows and section headers of the previous page from the layout
+				for (const auto& w : getRows(m_currentVisibleGroup))
+					take(w.get());
+				for (SettingsGroup* section : getSections(m_currentVisibleGroup))
 				{
-					const std::vector<std::shared_ptr<ISettingsWidget>>& widgets = it->second;
-					for (size_t i = 0; i < widgets.size(); ++i)
-					{
-						m_scrollArea->widget()->layout()->removeWidget(widgets[i].get());
-						widgets[i].get()->hide();
-					}
+					take(getSectionHeader(section));
+					for (const auto& w : getRows(section))
+						take(w.get());
 				}
 			}
-			
-			
-			//logger().logInfo("Selected: "+group->getName().toStdString());
-			const std::vector<ISetting*>& settings = group->getSettings();
 			delete m_spacer;
 			m_spacer = nullptr;
 
-			const auto &widgets = m_listViewWidgets.find(group);
-			if (widgets != m_listViewWidgets.end())
+			for (const auto& w : getRows(group))
+				put(w.get());
+			for (SettingsGroup* section : getSections(group))
 			{
-				for (size_t i = 0; i < widgets->second.size(); ++i)
+				put(getSectionHeader(section));
+				for (const auto& w : getRows(section))
 				{
-					m_scrollArea->widget()->layout()->addWidget(widgets->second[i].get());
-					widgets->second[i].get()->show();
+					w->setContentsMargins(20, 0, 0, 0);
+					put(w.get());
 				}
 			}
-			else
-			{
-				std::vector<std::shared_ptr<ISettingsWidget>> newWidgets;
-				for (size_t i = 0; i < settings.size(); ++i)
-				{
-					ISettingsWidget* w = createSettingsWidget(settings[i]);
-					if (w)
-					{
-						newWidgets.push_back(std::shared_ptr<ISettingsWidget>(w));
-						m_scrollArea->widget()->layout()->addWidget(w);
-					}
-				}
-				m_listViewWidgets[group] = newWidgets;
-			}
-			
+
 			m_spacer = new QWidget(this);
 			m_spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-			m_scrollArea->widget()->layout()->addWidget(m_spacer);
+			layout->addWidget(m_spacer);
 			m_currentVisibleGroup = group;
 			applyFilter();
 		}
@@ -253,6 +294,8 @@ namespace AppSettings
 		{
 			for (size_t i = 0; i < groups.size(); ++i)
 			{
+				if (groups[i]->isDisplayedAsSection())
+					continue;
 				QTreeWidgetItem* settingGroupElement = new QTreeWidgetItem(parent);
 				settingGroupElement->setText(0, groups[i]->getName());
 				settingGroupElement->setExpanded(true);
@@ -354,22 +397,42 @@ namespace AppSettings
 		}
 		void UI_AppSettingsEditor::applyFilter()
 		{
-			// Hides the rows of the shown group which don't match the filter text
-			const auto& it = m_listViewWidgets.find(m_currentVisibleGroup);
-			if (it == m_listViewWidgets.end())
+			// Hides the rows of the shown page which don't match the filter text.
+			// Sections are searched even when collapsed: a section with a match expands,
+			// one without a match is hidden while a filter is set.
+			if (!m_currentVisibleGroup)
 				return;
 			const QString text = ui->filter_lineEdit->text();
-			for (const auto& widget : it->second)
+			for (const auto& widget : getRows(m_currentVisibleGroup))
 				widget->setVisible(widget->matchesFilter(text));
+			for (SettingsGroup* section : getSections(m_currentVisibleGroup))
+			{
+				const auto& rows = getRows(section);
+				const bool match = std::any_of(rows.begin(), rows.end(),
+					[&text](const std::shared_ptr<ISettingsWidget>& w) { return w->matchesFilter(text); });
+				QToolButton* header = getSectionHeader(section);
+				if (!text.isEmpty() && match && !header->isChecked())
+				{
+					header->setChecked(true); // calls applyFilter() again
+					return;
+				}
+				header->setVisible(text.isEmpty() || match);
+				for (const auto& widget : rows)
+					widget->setVisible(header->isChecked() && widget->matchesFilter(text));
+			}
 		}
 		void UI_AppSettingsEditor::on_resetGroup_pushButton_clicked()
 		{
 			// Only the displayed values change. Save applies them, Cancel discards them.
-			const auto& it = m_listViewWidgets.find(m_currentVisibleGroup);
-			if (it == m_listViewWidgets.end())
+			if (!m_currentVisibleGroup)
 				return;
-			for (const auto& widget : it->second)
+			for (const auto& widget : getRows(m_currentVisibleGroup))
 				widget->resetToDefault();
+			for (SettingsGroup* section : getSections(m_currentVisibleGroup))
+			{
+				for (const auto& widget : getRows(section))
+					widget->resetToDefault();
+			}
 		}
 	}
 }

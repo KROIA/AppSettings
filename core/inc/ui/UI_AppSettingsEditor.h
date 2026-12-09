@@ -6,6 +6,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QScrollArea>
+#include <QToolButton>
 #include <unordered_map>
 #include <memory>
 
@@ -99,6 +100,9 @@ namespace AppSettings
 			std::vector<SettingsGroup*> getEffectiveGroups() const;
 			void applySettingGroupsToUI();
 			void showSettingsGroup(SettingsGroup* group);
+			static std::vector<SettingsGroup*> getSections(const SettingsGroup* group);
+			const std::vector<std::shared_ptr<ISettingsWidget>>& getRows(SettingsGroup* group);
+			QToolButton* getSectionHeader(SettingsGroup* section);
 			ISettingsWidget* createSettingsWidget(ISetting* setting);
 			void addTreeWidgetRecursive(QTreeWidgetItem* parent, std::vector<SettingsGroup*> groups);
 
@@ -119,6 +123,7 @@ namespace AppSettings
 			std::vector<TreeItem> m_treeItems;
 
 			std::unordered_map<SettingsGroup*, std::vector<std::shared_ptr<ISettingsWidget>>> m_listViewWidgets;
+			std::unordered_map<SettingsGroup*, std::shared_ptr<QToolButton>> m_sectionHeaders;
 		};
 	}
 }

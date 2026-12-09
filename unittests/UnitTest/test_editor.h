@@ -30,6 +30,7 @@ public:
 		ADD_TEST(Test_editor::colourInput);
 		ADD_TEST(Test_editor::alignedRows);
 		ADD_TEST(Test_editor::description);
+		ADD_TEST(Test_editor::sections);
 	}
 
 private:
@@ -279,5 +280,71 @@ private:
 		editor.setInputMinimumWidth(0);
 		TEST_ASSERT(inputs[0]->maximumWidth() == QWIDGETSIZE_MAX);
 		editor.hide();
+	}
+
+	TEST_FUNCTION(sections)
+	{
+		TEST_START;
+		app();
+
+		Group root("WireStyles");
+		Group bit("Bit");
+		Group integer("Int");
+		bit.m_value.setName("BitWidth");
+		integer.m_value.setName("IntWidth");
+		bit.setDisplayAsSection(true);
+		integer.setDisplayAsSection(true);
+		TEST_ASSERT(bit.isDisplayedAsSection());
+		root.addGroup(bit);
+		root.addGroup(integer);
+		integer.m_value.setValue(5);
+
+		TestEditor editor;
+		editor.setGroups({ &root });
+		editor.show();
+		QApplication::processEvents();
+
+		// One tree node, two collapsed headers on its page
+		QTreeWidget* tree = editor.findChild<QTreeWidget*>("group_treeWidget");
+		TEST_ASSERT(tree && tree->topLevelItemCount() == 1 && tree->topLevelItem(0)->childCount() == 0);
+		QToolButton* bitHeader = editor.findChild<QToolButton*>("section_Bit");
+		QToolButton* intHeader = editor.findChild<QToolButton*>("section_Int");
+		TEST_ASSERT(bitHeader && intHeader);
+		if (!bitHeader || !intHeader)
+			return;
+		TEST_ASSERT(!bitHeader->isChecked() && !intHeader->isChecked());
+		auto rowVisible = [&editor](const QString& name)
+			{
+				for (QLabel* label : editor.findChildren<QLabel*>())
+				{
+					if (label->text() == name)
+						return label->isVisible();
+				}
+				return false;
+			};
+		TEST_ASSERT(rowVisible("Value"));
+		TEST_ASSERT(!rowVisible("IntWidth"));
+
+		// Expanding shows the rows
+		bitHeader->setChecked(true);
+		TEST_ASSERT(rowVisible("BitWidth"));
+
+		// The filter searches collapsed sections and expands the one with a match
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		filter->setText("IntWidth");
+		TEST_ASSERT(intHeader->isChecked());
+		TEST_ASSERT(intHeader->isVisible());
+		TEST_ASSERT(rowVisible("IntWidth"));
+		TEST_ASSERT(!bitHeader->isVisible());
+		TEST_ASSERT(!rowVisible("Value"));
+		filter->clear();
+		TEST_ASSERT(bitHeader->isVisible());
+		TEST_ASSERT(rowVisible("Value"));
+
+		// Reset group and save include the section rows
+		click(editor, "resetGroup_pushButton");
+		click(editor, "save_pushButton");
+		TEST_ASSERT(editor.m_errors.isEmpty());
+		TEST_ASSERT(integer.m_value.getValue().toInt() == 1);
 	}
 };

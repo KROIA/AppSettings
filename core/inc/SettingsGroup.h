@@ -66,6 +66,20 @@ namespace AppSettings
 		QString getKey() const;
 
 		/// <summary>
+		/// Shows this group in the editor as a collapsible section on its parent group's page
+		/// instead of as a node in the group tree. A section shows its own settings only.
+		/// Root groups are always tree nodes. Default: false.
+		/// </summary>
+		/// <param name="section">True to show the group as a section</param>
+		void setDisplayAsSection(bool section);
+
+		/// <summary>
+		/// Gets the value set by setDisplayAsSection().
+		/// </summary>
+		/// <returns>True, if the group is shown as a section of its parent's page</returns>
+		bool isDisplayedAsSection() const;
+
+		/// <summary>
 		/// Gets the amount of settings in the settings group. (Not including settings in subgroups)
 		/// </summary>
 		/// <returns>The amount of settings in the settings group</returns>
@@ -231,5 +245,6 @@ namespace AppSettings
 		std::vector<SettingsGroup*> m_groups;
 		Validator m_validator;
 		Validator m_warningValidator;
+		bool m_displayAsSection = false;
 	};
 }
