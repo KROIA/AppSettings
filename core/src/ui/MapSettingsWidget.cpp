@@ -66,6 +66,7 @@ namespace AppSettings
 			{
 				bool addButtonEnabled = m_setting->isAddButtonEnabled();
 				m_nameLabel->setText(m_setting->getName());
+				m_nameLabel->setToolTip(m_setting->getDescription());
 				setRows(m_setting->getMap());
 
 				if (addButtonEnabled)

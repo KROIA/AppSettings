@@ -10,6 +10,9 @@
 #include <QToolButton>
 #include <QColor>
 #include "ui/DynamicInputWidget.h"
+#include "ui/SettingsWidget.h"
+#include <QLabel>
+#include <QKeySequence>
 
 /// <summary>
 /// Checks the group selection, the saved()/cancelled() signals and the selective save of UI_AppSettingsEditor.
@@ -25,6 +28,7 @@ public:
 		ADD_TEST(Test_editor::cancelSignals);
 		ADD_TEST(Test_editor::warnings);
 		ADD_TEST(Test_editor::colourInput);
+		ADD_TEST(Test_editor::description);
 	}
 
 private:
@@ -207,5 +211,27 @@ private:
 
 		clear->click();
 		TEST_ASSERT(!input.getValue().value<QColor>().isValid());
+	}
+
+	TEST_FUNCTION(description)
+	{
+		TEST_START;
+		app();
+
+		AppSettings::Setting setting("Drehen", QKeySequence("Ctrl+R"));
+		setting.setDescription("edit.rotate: rotates the selection");
+		TEST_ASSERT(setting.getDescription() == "edit.rotate: rotates the selection");
+
+		AppSettings::UI::SettingsWidget row;
+		row.setSetting(&setting);
+		QLabel* label = row.findChild<QLabel*>(QString(), Qt::FindDirectChildrenOnly);
+		AppSettings::UI::DynamicInputWidget* input = row.findChild<AppSettings::UI::DynamicInputWidget*>();
+		TEST_ASSERT(label && label->toolTip() == setting.getDescription());
+		TEST_ASSERT(input && input->toolTip() == setting.getDescription());
+
+		TEST_ASSERT(row.matchesFilter("edit.rotate"));
+		TEST_ASSERT(row.matchesFilter("ROTATES"));
+		TEST_ASSERT(row.matchesFilter("Drehen"));
+		TEST_ASSERT(!row.matchesFilter("delete"));
 	}
 };

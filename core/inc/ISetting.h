@@ -36,6 +36,19 @@ namespace AppSettings
         QString getKey() const { return m_key.isEmpty() ? getName() : m_key; }
 
         /// <summary>
+        /// Sets a description of the setting. The editor shows it as the tooltip of the row's label and input,
+        /// and its filter also searches it. It is not saved.
+        /// </summary>
+        /// <param name="description">Description text, empty for none</param>
+        void setDescription(const QString& description) { m_description = description; }
+
+        /// <summary>
+        /// Gets the description set by setDescription().
+        /// </summary>
+        /// <returns>The description, empty if none was set</returns>
+        const QString& getDescription() const { return m_description; }
+
+        /// <summary>
         /// Checks if the current value equals the default value
         /// </summary>
         /// <returns>True, if the value equals the default value</returns>
@@ -80,5 +93,6 @@ namespace AppSettings
 
 	protected:
 		QString m_key;
+		QString m_description;
 	};
 }

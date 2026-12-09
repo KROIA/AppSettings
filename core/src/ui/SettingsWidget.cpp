@@ -39,6 +39,8 @@ namespace AppSettings
 			{
 				m_nameLabel->setText(m_setting->getName());
 				m_inputWidget->setValue(m_setting->getValue());
+				m_nameLabel->setToolTip(m_setting->getDescription());
+				m_inputWidget->setToolTip(m_setting->getDescription());
 				m_resetButton->setToolTip(tr("Auf Standardwert zurücksetzen: %1").arg(m_setting->getDefaultValue().toString()));
 			}
 			else

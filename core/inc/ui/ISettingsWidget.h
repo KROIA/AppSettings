@@ -24,7 +24,7 @@ namespace AppSettings
 		virtual void resetToDefault() = 0;
 
 		/// <summary>
-		/// Checks if the setting's name or its saved value text (toString()) contains the text.
+		/// Checks if the setting's name, its description or its saved value text (toString()) contains the text.
 		/// The check ignores the case. An empty text always matches.
 		/// </summary>
 		/// <param name="text">The filter text</param>
@@ -36,6 +36,7 @@ namespace AppSettings
 			if (!m_filterSetting)
 				return false;
 			return m_filterSetting->getName().contains(text, Qt::CaseInsensitive)
+				|| m_filterSetting->getDescription().contains(text, Qt::CaseInsensitive)
 				|| m_filterSetting->toString().contains(text, Qt::CaseInsensitive);
 		}
 
