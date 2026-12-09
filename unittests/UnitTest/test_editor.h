@@ -33,6 +33,7 @@ public:
 		ADD_TEST(Test_editor::description);
 		ADD_TEST(Test_editor::sections);
 		ADD_TEST(Test_editor::groupPages);
+		ADD_TEST(Test_editor::sectionAmpersand);
 	}
 
 private:
@@ -348,6 +349,30 @@ private:
 		click(editor, "save_pushButton");
 		TEST_ASSERT(editor.m_errors.isEmpty());
 		TEST_ASSERT(integer.m_value.getValue().toInt() == 1);
+	}
+
+	TEST_FUNCTION(sectionAmpersand)
+	{
+		TEST_START;
+		app();
+
+		Group root("Root");
+		Group section("A & B");
+		section.setKey("ab");
+		section.setDisplayAsSection(true);
+		root.addGroup(section);
+
+		TestEditor editor;
+		editor.setGroups({ &root });
+		editor.show();
+		QToolButton* header = editor.findChild<QToolButton*>("section_ab");
+		TEST_ASSERT(header);
+		if (!header)
+			return;
+		// "&&" shows as "A & B" and gives no Alt shortcut
+		TEST_ASSERT(header->text() == "A && B");
+		TEST_ASSERT(QKeySequence::mnemonic(header->text()).isEmpty());
+		editor.hide();
 	}
 
 	TEST_FUNCTION(groupPages)

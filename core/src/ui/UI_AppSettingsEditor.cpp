@@ -262,7 +262,8 @@ namespace AppSettings
 			{
 				header = std::make_shared<QToolButton>();
 				header->setObjectName("section_" + section->getKey());
-				header->setText(section->getName());
+				// "&" would be a mnemonic
+				header->setText(QString(section->getName()).replace("&", "&&"));
 				header->setCheckable(true);
 				header->setAutoRaise(true);
 				header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
