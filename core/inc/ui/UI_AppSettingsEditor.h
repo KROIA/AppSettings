@@ -94,6 +94,21 @@ namespace AppSettings
 			/// <returns>True, if a group with this key has a node in the tree</returns>
 			bool selectGroup(const QString& key);
 
+			/// <summary>
+			/// True: the filter field searches all groups. Tree items of groups without a match are hidden
+			/// (a parent stays visible if a child matches) and, if the shown group has no match, the first
+			/// matching group is selected. A group matches by its name, a row, or a section title or row.
+			/// Groups with a custom page match by their name only. False (default): only the shown page is filtered.
+			/// </summary>
+			/// <param name="wholeTree">True to filter the whole tree</param>
+			void setFilterWholeTree(bool wholeTree);
+
+			/// <summary>
+			/// Gets the value set by setFilterWholeTree().
+			/// </summary>
+			/// <returns>True, if the filter searches the whole tree</returns>
+			bool isFilterWholeTree() const;
+
 		signals:
 			/// <summary>
 			/// Emitted after the settings were saved by the Save button.
@@ -132,6 +147,8 @@ namespace AppSettings
 			const std::vector<std::shared_ptr<ISettingsWidget>>& getRows(SettingsGroup* group);
 			QToolButton* getSectionHeader(SettingsGroup* section);
 			bool hasGroupPage(const SettingsGroup* group) const;
+			bool groupMatchesFilter(SettingsGroup* group, const QString& text);
+			bool filterTree(const QString& text);
 			ISettingsWidget* createSettingsWidget(ISetting* setting);
 			void addTreeWidgetRecursive(QTreeWidgetItem* parent, std::vector<SettingsGroup*> groups);
 
@@ -143,6 +160,7 @@ namespace AppSettings
 			std::vector<SettingsGroup*> m_groups;
 			SettingsGroup* m_currentVisibleGroup = nullptr;
 			int m_inputMinimumWidth = 0;
+			bool m_filterWholeTree = false;
 
 			struct TreeItem
 			{

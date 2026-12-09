@@ -36,6 +36,7 @@ public:
 		ADD_TEST(Test_editor::sectionAmpersand);
 		ADD_TEST(Test_editor::placeholder);
 		ADD_TEST(Test_editor::sectionExpanded);
+		ADD_TEST(Test_editor::filterTree);
 	}
 
 private:
@@ -460,6 +461,74 @@ private:
 		// Style hook and bold text
 		TEST_ASSERT(openHeader->property("sectionHeader").toBool());
 		TEST_ASSERT(openHeader->font().bold());
+		editor.hide();
+	}
+
+	TEST_FUNCTION(filterTree)
+	{
+		TEST_START;
+		app();
+
+		Group root("General");
+		Group keys("Keys");
+		Group other("Other");
+		Group view("View");
+		root.m_value.setName("Speed");
+		keys.m_value.setName("Zoom");
+		other.m_value.setName("Colour");
+		view.m_value.setName("Pan");
+		view.setDisplayAsSection(true);
+		root.addGroup(keys);
+		root.addGroup(other);
+		other.addGroup(view);
+
+		TestEditor editor;
+		editor.setGroups({ &root });
+		editor.show();
+		QApplication::processEvents();
+		QTreeWidget* tree = editor.findChild<QTreeWidget*>("group_treeWidget");
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		TEST_ASSERT(tree && filter);
+		if (!tree || !filter)
+			return;
+		QTreeWidgetItem* rootItem = tree->topLevelItem(0);
+		QTreeWidgetItem* keysItem = rootItem->child(0);
+		QTreeWidgetItem* otherItem = rootItem->child(1);
+		auto rowVisible = [&editor](const QString& name)
+			{
+				for (QLabel* label : editor.findChildren<QLabel*>())
+				{
+					if (label->text() == name)
+						return label->isVisible();
+				}
+				return false;
+			};
+
+		// Default: only the shown page is filtered, the text is trimmed
+		filter->setText("Zoom ");
+		TEST_ASSERT(!keysItem->isHidden() && !otherItem->isHidden());
+		TEST_ASSERT(tree->currentItem() == rootItem || rootItem->isSelected());
+		TEST_ASSERT(!rowVisible("Speed"));
+		filter->clear();
+
+		// Whole tree: non-matching groups are hidden, the first match is selected
+		editor.setFilterWholeTree(true);
+		TEST_ASSERT(editor.isFilterWholeTree());
+		filter->setText("Zoom ");
+		TEST_ASSERT(!rootItem->isHidden()); // parent of a match
+		TEST_ASSERT(!keysItem->isHidden() && otherItem->isHidden());
+		TEST_ASSERT(tree->currentItem() == keysItem);
+		TEST_ASSERT(rowVisible("Zoom"));
+
+		// A section title matches: its page is selected and the section shows all rows
+		filter->setText("view");
+		TEST_ASSERT(!otherItem->isHidden() && keysItem->isHidden());
+		TEST_ASSERT(tree->currentItem() == otherItem);
+		TEST_ASSERT(rowVisible("Pan"));
+		TEST_ASSERT(!rowVisible("Colour"));
+
+		filter->clear();
+		TEST_ASSERT(!keysItem->isHidden() && !otherItem->isHidden());
 		editor.hide();
 	}
 

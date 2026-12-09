@@ -494,15 +494,19 @@ namespace AppSettings
 			// Hides the rows of the shown page which don't match the filter text.
 			// Sections are searched even when collapsed: a section with a match expands,
 			// one without a match is hidden while a filter is set.
+			// A section whose title matches shows all its rows.
+			const QString text = ui->filter_lineEdit->text().trimmed();
+			if (filterTree(text))
+				return; // another group was selected, its page was filtered
 			if (!m_currentVisibleGroup || hasGroupPage(m_currentVisibleGroup))
 				return;
-			const QString text = ui->filter_lineEdit->text();
 			for (const auto& widget : getRows(m_currentVisibleGroup))
 				widget->setVisible(widget->matchesFilter(text));
 			for (SettingsGroup* section : getSections(m_currentVisibleGroup))
 			{
 				const auto& rows = getRows(section);
-				const bool match = std::any_of(rows.begin(), rows.end(),
+				const bool titleMatch = !text.isEmpty() && section->getName().contains(text, Qt::CaseInsensitive);
+				const bool match = titleMatch || std::any_of(rows.begin(), rows.end(),
 					[&text](const std::shared_ptr<ISettingsWidget>& w) { return w->matchesFilter(text); });
 				QToolButton* header = getSectionHeader(section);
 				if (!text.isEmpty() && match && !header->isChecked())
@@ -512,8 +516,64 @@ namespace AppSettings
 				}
 				header->setVisible(text.isEmpty() || match);
 				for (const auto& widget : rows)
-					widget->setVisible(header->isChecked() && widget->matchesFilter(text));
+					widget->setVisible(header->isChecked() && (titleMatch || widget->matchesFilter(text)));
 			}
+		}
+
+		bool UI_AppSettingsEditor::groupMatchesFilter(SettingsGroup* group, const QString& text)
+		{
+			if (text.isEmpty() || group->getName().contains(text, Qt::CaseInsensitive))
+				return true;
+			if (hasGroupPage(group))
+				return false; // a custom page can't be searched
+			auto anyRow = [this, &text](SettingsGroup* g)
+				{
+					const auto& rows = getRows(g);
+					return std::any_of(rows.begin(), rows.end(),
+						[&text](const std::shared_ptr<ISettingsWidget>& w) { return w->matchesFilter(text); });
+				};
+			if (anyRow(group))
+				return true;
+			for (SettingsGroup* section : getSections(group))
+			{
+				if (section->getName().contains(text, Qt::CaseInsensitive) || anyRow(section))
+					return true;
+			}
+			return false;
+		}
+
+		bool UI_AppSettingsEditor::filterTree(const QString& text)
+		{
+			// m_treeItems is in tree order (parents first): a match unhides its parents
+			const QTreeWidgetItem* firstMatch = nullptr;
+			bool currentMatches = false;
+			for (const TreeItem& item : m_treeItems)
+			{
+				const bool match = !m_filterWholeTree || groupMatchesFilter(item.settingsGroup, text);
+				item.widgetItem->setHidden(!match);
+				if (!match)
+					continue;
+				for (QTreeWidgetItem* parent = item.widgetItem->parent(); parent; parent = parent->parent())
+					parent->setHidden(false);
+				if (!firstMatch)
+					firstMatch = item.widgetItem;
+				currentMatches |= item.settingsGroup == m_currentVisibleGroup;
+			}
+			if (!m_filterWholeTree || text.isEmpty() || currentMatches || !firstMatch)
+				return false;
+			m_treeWidget->setCurrentItem(const_cast<QTreeWidgetItem*>(firstMatch)); // shows and filters its page
+			return true;
+		}
+
+		void UI_AppSettingsEditor::setFilterWholeTree(bool wholeTree)
+		{
+			m_filterWholeTree = wholeTree;
+			applyFilter();
+		}
+
+		bool UI_AppSettingsEditor::isFilterWholeTree() const
+		{
+			return m_filterWholeTree;
 		}
 		void UI_AppSettingsEditor::on_resetGroup_pushButton_clicked()
 		{
