@@ -9,6 +9,7 @@
 #include <QToolButton>
 #include <unordered_map>
 #include <memory>
+#include <QPointer>
 
 #include "ISettingsWidget.h"
 
@@ -66,6 +67,33 @@ namespace AppSettings
 			/// <returns>The input width, 0 for the default layout</returns>
 			int getInputMinimumWidth() const;
 
+			/// <summary>
+			/// Shows a widget of the application in place of the row list while the group is selected.
+			/// The editor takes ownership of the page (it is deleted with the editor).
+			/// A new page or nullptr removes the old page from the editor and gives it back to the caller (parent nullptr).
+			/// The group's own settings are not shown as rows while it has a page.
+			/// </summary>
+			/// <param name="group">Group whose page is replaced</param>
+			/// <param name="page">Widget to show, nullptr to show the rows again</param>
+			/// <param name="showFilter">True to keep the filter field visible on this page</param>
+			void setGroupPage(SettingsGroup* group, QWidget* page, bool showFilter = false);
+
+			/// <summary>
+			/// Selects the group's node in the tree and shows its page.
+			/// The tree exists while the editor is visible (it is built when shown).
+			/// Each tree item also holds the group key as Qt::UserRole data.
+			/// </summary>
+			/// <param name="group">Group to show</param>
+			/// <returns>True, if the group has a node in the tree</returns>
+			bool selectGroup(const SettingsGroup* group);
+
+			/// <summary>
+			/// Selects the group with the given stable key (SettingsGroup::getKey()), independent of its translated name.
+			/// </summary>
+			/// <param name="key">Key of the group</param>
+			/// <returns>True, if a group with this key has a node in the tree</returns>
+			bool selectGroup(const QString& key);
+
 		signals:
 			/// <summary>
 			/// Emitted after the settings were saved by the Save button.
@@ -103,6 +131,7 @@ namespace AppSettings
 			static std::vector<SettingsGroup*> getSections(const SettingsGroup* group);
 			const std::vector<std::shared_ptr<ISettingsWidget>>& getRows(SettingsGroup* group);
 			QToolButton* getSectionHeader(SettingsGroup* section);
+			bool hasGroupPage(const SettingsGroup* group) const;
 			ISettingsWidget* createSettingsWidget(ISetting* setting);
 			void addTreeWidgetRecursive(QTreeWidgetItem* parent, std::vector<SettingsGroup*> groups);
 
@@ -124,6 +153,13 @@ namespace AppSettings
 
 			std::unordered_map<SettingsGroup*, std::vector<std::shared_ptr<ISettingsWidget>>> m_listViewWidgets;
 			std::unordered_map<SettingsGroup*, std::shared_ptr<QToolButton>> m_sectionHeaders;
+
+			struct GroupPage
+			{
+				QPointer<QWidget> page;
+				bool showFilter;
+			};
+			std::unordered_map<SettingsGroup*, GroupPage> m_groupPages;
 		};
 	}
 }

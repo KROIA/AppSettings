@@ -105,6 +105,64 @@ namespace AppSettings
 			}
 		}
 
+		void UI_AppSettingsEditor::setGroupPage(SettingsGroup* group, QWidget* page, bool showFilter)
+		{
+			if (!group)
+				return;
+			auto it = m_groupPages.find(group);
+			if (it != m_groupPages.end())
+			{
+				if (it->second.page)
+				{
+					ui->settingsLayout->removeWidget(it->second.page);
+					it->second.page->hide();
+					if (it->second.page != page)
+						it->second.page->setParent(nullptr);
+				}
+				m_groupPages.erase(it);
+			}
+			if (page)
+			{
+				m_groupPages[group] = { page, showFilter };
+				ui->settingsLayout->addWidget(page);
+				page->hide();
+			}
+			if (m_currentVisibleGroup == group)
+			{
+				// Show the group again with the new page (or its rows)
+				showSettingsGroup(group);
+			}
+		}
+
+		bool UI_AppSettingsEditor::hasGroupPage(const SettingsGroup* group) const
+		{
+			const auto it = m_groupPages.find(const_cast<SettingsGroup*>(group));
+			return it != m_groupPages.end() && it->second.page;
+		}
+
+		bool UI_AppSettingsEditor::selectGroup(const SettingsGroup* group)
+		{
+			for (const TreeItem& item : m_treeItems)
+			{
+				if (item.settingsGroup == group)
+				{
+					m_treeWidget->setCurrentItem(item.widgetItem);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		bool UI_AppSettingsEditor::selectGroup(const QString& key)
+		{
+			for (const TreeItem& item : m_treeItems)
+			{
+				if (item.settingsGroup->getKey() == key)
+					return selectGroup(item.settingsGroup);
+			}
+			return false;
+		}
+
 		int UI_AppSettingsEditor::getInputMinimumWidth() const
 		{
 			return m_inputMinimumWidth;
@@ -156,6 +214,7 @@ namespace AppSettings
 			{
 				QTreeWidgetItem* settingGroupElement = new QTreeWidgetItem(m_treeWidget);
 				settingGroupElement->setText(0, groups[i]->getName());
+				settingGroupElement->setData(0, Qt::UserRole, groups[i]->getKey());
 				settingGroupElement->setExpanded(true);
 				TreeItem item;
 				item.widgetItem = settingGroupElement;
@@ -234,20 +293,47 @@ namespace AppSettings
 					w->show();
 				};
 
+			// Custom pages replace the row list while their group is shown
+			for (const auto& it : m_groupPages)
+			{
+				if (it.second.page)
+					it.second.page->hide();
+			}
+			const auto page = m_groupPages.find(group);
+			const bool hasPage = page != m_groupPages.end() && page->second.page;
+			m_scrollArea->setVisible(!hasPage);
+			ui->filter_lineEdit->setVisible(!hasPage || page->second.showFilter);
+
 			if (m_currentVisibleGroup)
 			{
-				// Remove the rows and section headers of the previous page from the layout
-				for (const auto& w : getRows(m_currentVisibleGroup))
-					take(w.get());
+				// Remove the rows and section headers of the previous page from the layout.
+				// Only existing widgets: a group shown as custom page has none.
+				auto takeRows = [this, &take](SettingsGroup* g)
+					{
+						const auto rows = m_listViewWidgets.find(g);
+						if (rows != m_listViewWidgets.end())
+						{
+							for (const auto& w : rows->second)
+								take(w.get());
+						}
+					};
+				takeRows(m_currentVisibleGroup);
 				for (SettingsGroup* section : getSections(m_currentVisibleGroup))
 				{
-					take(getSectionHeader(section));
-					for (const auto& w : getRows(section))
-						take(w.get());
+					const auto header = m_sectionHeaders.find(section);
+					if (header != m_sectionHeaders.end())
+						take(header->second.get());
+					takeRows(section);
 				}
 			}
 			delete m_spacer;
 			m_spacer = nullptr;
+			if (hasPage)
+			{
+				page->second.page->show();
+				m_currentVisibleGroup = group;
+				return;
+			}
 
 			for (const auto& w : getRows(group))
 				put(w.get());
@@ -298,6 +384,7 @@ namespace AppSettings
 					continue;
 				QTreeWidgetItem* settingGroupElement = new QTreeWidgetItem(parent);
 				settingGroupElement->setText(0, groups[i]->getName());
+				settingGroupElement->setData(0, Qt::UserRole, groups[i]->getKey());
 				settingGroupElement->setExpanded(true);
 				TreeItem item;
 				item.widgetItem = settingGroupElement;
@@ -400,7 +487,7 @@ namespace AppSettings
 			// Hides the rows of the shown page which don't match the filter text.
 			// Sections are searched even when collapsed: a section with a match expands,
 			// one without a match is hidden while a filter is set.
-			if (!m_currentVisibleGroup)
+			if (!m_currentVisibleGroup || hasGroupPage(m_currentVisibleGroup))
 				return;
 			const QString text = ui->filter_lineEdit->text();
 			for (const auto& widget : getRows(m_currentVisibleGroup))
@@ -424,7 +511,7 @@ namespace AppSettings
 		void UI_AppSettingsEditor::on_resetGroup_pushButton_clicked()
 		{
 			// Only the displayed values change. Save applies them, Cancel discards them.
-			if (!m_currentVisibleGroup)
+			if (!m_currentVisibleGroup || hasGroupPage(m_currentVisibleGroup))
 				return;
 			for (const auto& widget : getRows(m_currentVisibleGroup))
 				widget->resetToDefault();

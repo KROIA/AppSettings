@@ -12,6 +12,7 @@
 #include "ui/DynamicInputWidget.h"
 #include "ui/SettingsWidget.h"
 #include <QLabel>
+#include <QScrollArea>
 #include <QKeySequence>
 
 /// <summary>
@@ -31,6 +32,7 @@ public:
 		ADD_TEST(Test_editor::alignedRows);
 		ADD_TEST(Test_editor::description);
 		ADD_TEST(Test_editor::sections);
+		ADD_TEST(Test_editor::groupPages);
 	}
 
 private:
@@ -346,5 +348,59 @@ private:
 		click(editor, "save_pushButton");
 		TEST_ASSERT(editor.m_errors.isEmpty());
 		TEST_ASSERT(integer.m_value.getValue().toInt() == 1);
+	}
+
+	TEST_FUNCTION(groupPages)
+	{
+		TEST_START;
+		app();
+
+		Group root("Allgemein");
+		Group scripts("Skripte");
+		root.setKey("general");
+		scripts.setKey("scripts");
+		root.addGroup(scripts);
+
+		TestEditor editor;
+		QLabel* page = new QLabel("custom");
+		editor.setGroupPage(&scripts, page, false);
+		TEST_ASSERT(page->parent() != nullptr);
+		editor.setGroups({ &root });
+		editor.show();
+		QApplication::processEvents();
+
+		QScrollArea* rows = editor.findChild<QScrollArea*>("scrollArea");
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		QTreeWidget* tree = editor.findChild<QTreeWidget*>("group_treeWidget");
+		TEST_ASSERT(rows && filter && tree);
+		if (!rows || !filter || !tree)
+			return;
+		TEST_ASSERT(tree->topLevelItem(0)->data(0, Qt::UserRole).toString() == "general");
+		TEST_ASSERT(tree->topLevelItem(0)->child(0)->data(0, Qt::UserRole).toString() == "scripts");
+		TEST_ASSERT(!page->isVisible());
+
+		// Select by key, independent of the (translated) name
+		TEST_ASSERT(editor.selectGroup(QString("scripts")));
+		TEST_ASSERT(page->isVisible());
+		TEST_ASSERT(!rows->isVisible());
+		TEST_ASSERT(!filter->isVisible());
+
+		TEST_ASSERT(editor.selectGroup(&root));
+		TEST_ASSERT(!page->isVisible());
+		TEST_ASSERT(rows->isVisible());
+		TEST_ASSERT(filter->isVisible());
+		TEST_ASSERT(!editor.selectGroup(QString("missing")));
+
+		// Filter kept on request
+		editor.setGroupPage(&scripts, page, true);
+		TEST_ASSERT(editor.selectGroup(&scripts));
+		TEST_ASSERT(page->isVisible() && filter->isVisible());
+
+		// nullptr gives the page back and shows the rows again
+		editor.setGroupPage(&scripts, nullptr);
+		TEST_ASSERT(page->parent() == nullptr);
+		TEST_ASSERT(rows->isVisible());
+		delete page;
+		editor.hide();
 	}
 };
