@@ -3,6 +3,7 @@
 #include "Utilities.h"
 #include "UnitTest.h"
 #include <QKeySequence>
+#include <QColor>
 #include <QJsonDocument>
 
 
@@ -19,6 +20,7 @@ public:
 		ADD_TEST(Test_types::keySequence);
 		ADD_TEST(Test_types::numbers);
 		ADD_TEST(Test_types::listAndMap);
+		ADD_TEST(Test_types::colour);
 	}
 
 private:
@@ -36,6 +38,9 @@ private:
 			addSetting(m_bool);
 			addSetting(m_list);
 			addSetting(m_map);
+			addSetting(m_colour);
+			addSetting(m_alpha);
+			addSetting(m_noColour);
 		}
 
 		AppSettings::Setting m_key = AppSettings::Setting("Key", QKeySequence("Ctrl+R"));
@@ -46,6 +51,9 @@ private:
 		AppSettings::Setting m_bool = AppSettings::Setting("Bool", true);
 		AppSettings::ListSetting m_list = AppSettings::ListSetting("List", { 7, "Text" });
 		AppSettings::MapSetting m_map = AppSettings::MapSetting("Map", { {"A", 3}, {4, "B"} });
+		AppSettings::Setting m_colour = AppSettings::Setting("Colour", QColor("#1a73e8"));
+		AppSettings::Setting m_alpha = AppSettings::Setting("Alpha", QColor(0, 170, 85, 128));
+		AppSettings::Setting m_noColour = AppSettings::Setting("NoColour", QColor());
 	};
 
 	class TypeSettings : public AppSettings::ApplicationSettings
@@ -144,5 +152,36 @@ private:
 				intKeyFound = pair.second == "B";
 		}
 		TEST_ASSERT(intKeyFound);
+	}
+
+	TEST_FUNCTION(colour)
+	{
+		TEST_START;
+
+		TypeSettings saved;
+		QJsonObject json = saved.saveToJson();
+		QByteArray text = QJsonDocument(json).toJson();
+		TEST_ASSERT(text.contains("\"#1a73e8\""));
+		TEST_ASSERT(text.contains("\"#8000aa55\""));
+		TEST_ASSERT(text.contains("\"NoColour\": \"\""));
+
+		TypeSettings loaded;
+		loaded.m_group.m_colour.setValue(QColor(Qt::red));
+		loaded.m_group.m_alpha.setValue(QColor(Qt::red));
+		loaded.m_group.m_noColour.setValue(QColor(Qt::red));
+		TEST_ASSERT(loaded.loadFromJson(json));
+
+		TEST_ASSERT(loaded.m_group.m_colour.getValue().userType() == QMetaType::QColor);
+		TEST_ASSERT(loaded.m_group.m_colour.getValue().value<QColor>() == QColor("#1a73e8"));
+		TEST_ASSERT(loaded.m_group.m_alpha.getValue().value<QColor>() == QColor(0, 170, 85, 128));
+		TEST_ASSERT(loaded.m_group.m_noColour.getValue().userType() == QMetaType::QColor);
+		TEST_ASSERT(!loaded.m_group.m_noColour.getValue().value<QColor>().isValid());
+		TEST_ASSERT(loaded.m_group.m_colour.isDefault());
+
+		loaded.m_group.m_colour.setValue(QColor("#00aa55"));
+		TEST_ASSERT(!loaded.m_group.m_colour.isDefault());
+		loaded.m_group.m_colour.resetToDefault();
+		TEST_ASSERT(loaded.m_group.m_colour.getValue().value<QColor>() == QColor("#1a73e8"));
+		TEST_ASSERT(loaded.m_group.m_colour.isDefault());
 	}
 };

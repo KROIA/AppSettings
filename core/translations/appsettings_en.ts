@@ -16,6 +16,21 @@
         <source>Tastenkürzel löschen</source>
         <translation>Clear shortcut</translation>
     </message>
+    <message>
+        <location filename="../src/ui/DynamicInputWidget.cpp" line="146"/>
+        <source>Farbe wählen</source>
+        <translation>Choose colour</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/DynamicInputWidget.cpp" line="149"/>
+        <source>keine Farbe</source>
+        <translation>no colour</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/DynamicInputWidget.cpp" line="153"/>
+        <source>Farbe löschen</source>
+        <translation>Clear colour</translation>
+    </message>
 </context>
 <context>
     <name>AppSettings::UI::SettingsWidget</name>

@@ -13,6 +13,8 @@
 #include <QKeySequenceEdit>
 #include <QToolButton>
 #include <QHBoxLayout>
+#include <QColorDialog>
+#include "Utilities.h"
 #include <limits>
 
 namespace AppSettings
@@ -135,6 +137,48 @@ namespace AppSettings
 					m_layout->addWidget(container);
 					break;
 				}
+				case QMetaType::QColor:
+				{
+					// Swatch button (opens QColorDialog), text field "#rrggbb" and a clear button for "no colour".
+					// getValue() reads the text field inside the container.
+					QWidget* container = new QWidget(this);
+					QHBoxLayout* hLayout = new QHBoxLayout(container);
+					hLayout->setContentsMargins(0, 0, 0, 0);
+					QToolButton* colorButton = new QToolButton(container);
+					colorButton->setObjectName("colour_button");
+					colorButton->setToolTip(tr("Farbe wählen"));
+					QLineEdit* lineEdit = new QLineEdit(colorToText(value.value<QColor>()), container);
+					lineEdit->setObjectName("colour_lineEdit");
+					lineEdit->setPlaceholderText(tr("keine Farbe"));
+					QToolButton* clearButton = new QToolButton(container);
+					clearButton->setObjectName("colour_clearButton");
+					clearButton->setText("X");
+					clearButton->setToolTip(tr("Farbe löschen"));
+					hLayout->addWidget(colorButton);
+					hLayout->addWidget(lineEdit, 1);
+					hLayout->addWidget(clearButton);
+
+					auto updateSwatch = [colorButton, lineEdit]
+						{
+							const QColor color(lineEdit->text());
+							colorButton->setStyleSheet(color.isValid() ? QString("background-color: %1;").arg(color.name()) : QString());
+						};
+					updateSwatch();
+					connect(lineEdit, &QLineEdit::textChanged, this, [this, updateSwatch]
+						{
+							updateSwatch();
+							emit valueChanged();
+						});
+					connect(colorButton, &QToolButton::clicked, this, [this, lineEdit]
+						{
+							const QColor color = QColorDialog::getColor(QColor(lineEdit->text()), this, QString(), QColorDialog::ShowAlphaChannel);
+							if (color.isValid())
+								lineEdit->setText(colorToText(color));
+						});
+					connect(clearButton, &QToolButton::clicked, lineEdit, &QLineEdit::clear);
+					m_layout->addWidget(container);
+					break;
+				}
 				default:
                 {
                     if (value.canConvert<Selection>())
@@ -195,6 +239,11 @@ namespace AppSettings
                 Selection selection = value.value<Selection>();
                 selection.select(comboBox->currentIndex());
                 value = QVariant::fromValue(selection);
+            }
+            else if (QLineEdit* colorEdit = inputWidget->findChild<QLineEdit*>("colour_lineEdit"))
+            {
+                // Empty or unparsable text = invalid colour
+                value = QVariant::fromValue(QColor(colorEdit->text()));
             }
             else if (QKeySequenceEdit* keyEdit = inputWidget->findChild<QKeySequenceEdit*>())
             {

@@ -4,6 +4,7 @@
 #include <QVariant>
 #include <QJsonValue>
 #include <QLocale>
+#include <QColor>
 #include <Logger.h>
 
 
@@ -13,8 +14,17 @@ namespace AppSettings
 	QVariant APP_SETTINGS_API jsonValueToVariant(const QJsonValue& value);
 
 	/// <summary>
+	/// Converts a colour to the text it is saved as: "#rrggbb", "#aarrggbb" if alpha is not 255,
+	/// or an empty string for an invalid colour ("no colour").
+	/// </summary>
+	/// <param name="color">The colour</param>
+	/// <returns>The colour text</returns>
+	QString APP_SETTINGS_API colorToText(const QColor& color);
+
+	/// <summary>
 	/// Converts a JSON value to a QVariant of the same type as typeHint.
-	/// A string is parsed as QKeySequence (PortableText) if the hint is a QKeySequence.
+	/// A string is parsed as QKeySequence (PortableText) if the hint is a QKeySequence,
+	/// and as QColor if the hint is a QColor (an empty string gives an invalid QColor).
 	/// Numbers are only converted if the conversion is lossless (an int stays an int).
 	/// If the conversion fails, a warning is logged and the unconverted value is returned.
 	/// </summary>

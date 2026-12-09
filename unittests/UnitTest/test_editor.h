@@ -6,6 +6,10 @@
 #include <QTemporaryDir>
 #include <QFile>
 #include <QTreeWidget>
+#include <QLineEdit>
+#include <QToolButton>
+#include <QColor>
+#include "ui/DynamicInputWidget.h"
 
 /// <summary>
 /// Checks the group selection, the saved()/cancelled() signals and the selective save of UI_AppSettingsEditor.
@@ -20,6 +24,7 @@ public:
 		ADD_TEST(Test_editor::chosenGroups);
 		ADD_TEST(Test_editor::cancelSignals);
 		ADD_TEST(Test_editor::warnings);
+		ADD_TEST(Test_editor::colourInput);
 	}
 
 private:
@@ -174,5 +179,33 @@ private:
 		TEST_ASSERT(saved == 1 && editor.m_errors == QStringList{ "bad" });
 		TEST_ASSERT(editor.isVisible());
 		TEST_ASSERT(!QFile::exists(a.getFilePath()));
+	}
+
+	TEST_FUNCTION(colourInput)
+	{
+		TEST_START;
+		app();
+
+		AppSettings::UI::DynamicInputWidget input;
+		input.setValue(QColor("#1a73e8"));
+		QLineEdit* text = input.findChild<QLineEdit*>("colour_lineEdit");
+		TEST_ASSERT(text != nullptr);
+		TEST_ASSERT(input.findChild<QToolButton*>("colour_button") != nullptr);
+		QToolButton* clear = input.findChild<QToolButton*>("colour_clearButton");
+		TEST_ASSERT(clear != nullptr);
+		if (!text || !clear)
+			return;
+		TEST_ASSERT(text->text() == "#1a73e8");
+		TEST_ASSERT(input.getValue().value<QColor>() == QColor("#1a73e8"));
+
+		int changes = 0;
+		QObject::connect(&input, &AppSettings::UI::DynamicInputWidget::valueChanged, [&changes] { ++changes; });
+		text->setText("#00aa55");
+		TEST_ASSERT(changes == 1);
+		TEST_ASSERT(input.getValue().userType() == QMetaType::QColor);
+		TEST_ASSERT(input.getValue().value<QColor>() == QColor("#00aa55"));
+
+		clear->click();
+		TEST_ASSERT(!input.getValue().value<QColor>().isValid());
 	}
 };

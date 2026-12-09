@@ -19,6 +19,13 @@ static void initTranslationResource()
 
 namespace AppSettings
 {
+	QString colorToText(const QColor& color)
+	{
+		if (!color.isValid())
+			return QString();
+		return color.name(color.alpha() == 255 ? QColor::HexRgb : QColor::HexArgb);
+	}
+
 	QJsonValue variantToJsonValue(const QVariant& var)
 	{
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -63,6 +70,8 @@ namespace AppSettings
 			return QJsonValue(static_cast<double>(var.toULongLong())); // No native support for unsigned long long
 		case QMetaType::QKeySequence:
 			return QJsonValue(var.value<QKeySequence>().toString(QKeySequence::PortableText));
+		case QMetaType::QColor:
+			return QJsonValue(colorToText(var.value<QColor>()));
 		default:
 		{
 			// Custom types
@@ -130,6 +139,10 @@ namespace AppSettings
 
 		if (typeHint.userType() == QMetaType::QKeySequence && value.isString())
 			return QVariant::fromValue(QKeySequence::fromString(value.toString(), QKeySequence::PortableText));
+
+		// An empty text is an invalid colour ("no colour")
+		if (typeHint.userType() == QMetaType::QColor && value.isString())
+			return QVariant::fromValue(QColor(value.toString()));
 
 		QVariant converted = plain;
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
