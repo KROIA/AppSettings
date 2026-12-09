@@ -34,6 +34,7 @@ public:
 		ADD_TEST(Test_editor::sections);
 		ADD_TEST(Test_editor::groupPages);
 		ADD_TEST(Test_editor::sectionAmpersand);
+		ADD_TEST(Test_editor::placeholder);
 	}
 
 private:
@@ -231,6 +232,37 @@ private:
 
 		clear->click();
 		TEST_ASSERT(!input.getValue().value<QColor>().isValid());
+
+		// The app may rename the field: getValue() does not look it up by name
+		text->setText("#123456");
+		text->setObjectName("renamed");
+		TEST_ASSERT(input.getValue().userType() == QMetaType::QColor);
+		TEST_ASSERT(input.getValue().value<QColor>() == QColor("#123456"));
+	}
+
+	TEST_FUNCTION(placeholder)
+	{
+		TEST_START;
+		app();
+
+		AppSettings::Setting colour("Colour", QColor());
+		AppSettings::Setting text("Text", QString());
+		AppSettings::UI::SettingsWidget colourRow;
+		colourRow.setSetting(&colour);
+		QLineEdit* colourEdit = colourRow.findChild<QLineEdit*>("colour_lineEdit");
+		TEST_ASSERT(colourEdit && !colourEdit->placeholderText().isEmpty()); // library default
+
+		colour.setPlaceholder("none");
+		text.setPlaceholder("empty");
+		TEST_ASSERT(colour.getPlaceholder() == "none");
+		colourRow.setSetting(&colour);
+		colourEdit = colourRow.findChild<QLineEdit*>("colour_lineEdit");
+		TEST_ASSERT(colourEdit && colourEdit->placeholderText() == "none");
+
+		AppSettings::UI::SettingsWidget textRow;
+		textRow.setSetting(&text);
+		QLineEdit* textEdit = textRow.findChild<QLineEdit*>();
+		TEST_ASSERT(textEdit && textEdit->placeholderText() == "empty");
 	}
 
 	TEST_FUNCTION(description)

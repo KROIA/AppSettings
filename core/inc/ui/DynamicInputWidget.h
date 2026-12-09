@@ -5,6 +5,9 @@
 #include <QWidget>
 #include <QVBoxLayout>
 #include <QVariant>
+#include <QPointer>
+#include <QLineEdit>
+#include <QKeySequenceEdit>
 
 
 namespace AppSettings
@@ -25,6 +28,13 @@ namespace AppSettings
             void setValue(const QVariant& value);
             QVariant getValue() const;
 
+            /// <summary>
+            /// Sets the placeholder of the text and colour fields. Empty = the library's default.
+            /// Applies to the fields created by the next setValue().
+            /// </summary>
+            /// <param name="placeholder">Placeholder text, already translated by the caller</param>
+            void setPlaceholder(const QString& placeholder);
+
         signals:
             void valueChanged();
         private:
@@ -32,6 +42,9 @@ namespace AppSettings
 
             QVBoxLayout* m_layout;
             QVariant m_value;
+            QString m_placeholder;
+            QPointer<QLineEdit> m_colourEdit;
+            QPointer<QKeySequenceEdit> m_keyEdit;
         };
 	}
 }

@@ -139,6 +139,20 @@ namespace AppSettings
             /// <param name="name">The new name of this setting</param>
             void setName(const QString &name) override;
 
+            /// <summary>
+            /// Sets the placeholder the editor shows in an empty text or colour field.
+            /// Pass a text translated by the application (e.g. tr("none")); the editor reads it when it builds the row.
+            /// Empty (default) = the library's own placeholder. It is not saved.
+            /// </summary>
+            /// <param name="placeholder">Placeholder text</param>
+            void setPlaceholder(const QString& placeholder) { m_placeholder = placeholder; }
+
+            /// <summary>
+            /// Gets the placeholder set by setPlaceholder().
+            /// </summary>
+            /// <returns>The placeholder, empty for the library's default</returns>
+            const QString& getPlaceholder() const { return m_placeholder; }
+
         protected:
 
             /// <summary>
@@ -164,6 +178,7 @@ namespace AppSettings
 
             std::pair<QString,QVariant> m_parameter;
             QVariant m_default;
+            QString m_placeholder;
     };
 
 }

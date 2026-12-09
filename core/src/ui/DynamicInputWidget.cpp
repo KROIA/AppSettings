@@ -73,6 +73,7 @@ namespace AppSettings
                     QLineEdit* lineEdit = new QLineEdit(this);
 					connect(lineEdit, &QLineEdit::textChanged, this, [&] {emit valueChanged(); });
 					lineEdit->setText(value.toString());
+					lineEdit->setPlaceholderText(m_placeholder);
 					m_layout->addWidget(lineEdit);
 					break;
 				}
@@ -118,11 +119,12 @@ namespace AppSettings
 				case QMetaType::QKeySequence:
 				{
 					// Container with the edit and a clear button, so "no shortcut" can be set.
-					// getValue() finds the QKeySequenceEdit inside the container.
+					// getValue() reads m_keyEdit.
 					QWidget* container = new QWidget(this);
 					QHBoxLayout* hLayout = new QHBoxLayout(container);
 					hLayout->setContentsMargins(0, 0, 0, 0);
 					QKeySequenceEdit* keyEdit = new QKeySequenceEdit(value.value<QKeySequence>(), container);
+					m_keyEdit = keyEdit;
 					QToolButton* clearButton = new QToolButton(container);
 					clearButton->setText("X");
 					clearButton->setToolTip(tr("Tastenkürzel löschen"));
@@ -140,7 +142,7 @@ namespace AppSettings
 				case QMetaType::QColor:
 				{
 					// Swatch button (opens QColorDialog), text field "#rrggbb" and a clear button for "no colour".
-					// getValue() reads the text field inside the container.
+					// getValue() reads m_colourEdit. The object names are only for styling.
 					QWidget* container = new QWidget(this);
 					QHBoxLayout* hLayout = new QHBoxLayout(container);
 					hLayout->setContentsMargins(0, 0, 0, 0);
@@ -149,7 +151,8 @@ namespace AppSettings
 					colorButton->setToolTip(tr("Farbe wählen"));
 					QLineEdit* lineEdit = new QLineEdit(colorToText(value.value<QColor>()), container);
 					lineEdit->setObjectName("colour_lineEdit");
-					lineEdit->setPlaceholderText(tr("keine Farbe"));
+					lineEdit->setPlaceholderText(m_placeholder.isEmpty() ? tr("keine Farbe") : m_placeholder);
+					m_colourEdit = lineEdit;
 					QToolButton* clearButton = new QToolButton(container);
 					clearButton->setObjectName("colour_clearButton");
 					clearButton->setText("X");
@@ -204,7 +207,12 @@ namespace AppSettings
         {
             // Get the value of the input field
             QVariant value;
-            QWidget *inputWidget = m_layout->itemAt(0)->widget();
+            if (m_colourEdit)
+                return QVariant::fromValue(QColor(m_colourEdit->text())); // Empty or unparsable text = invalid colour
+            if (m_keyEdit)
+                return QVariant::fromValue(m_keyEdit->keySequence());
+            QLayoutItem* item = m_layout->itemAt(0);
+            QWidget *inputWidget = item ? item->widget() : nullptr;
             if (QSpinBox* spinBox = qobject_cast<QSpinBox*>(inputWidget))
             {
                 value = spinBox->value();
@@ -240,16 +248,12 @@ namespace AppSettings
                 selection.select(comboBox->currentIndex());
                 value = QVariant::fromValue(selection);
             }
-            else if (QLineEdit* colorEdit = inputWidget->findChild<QLineEdit*>("colour_lineEdit"))
-            {
-                // Empty or unparsable text = invalid colour
-                value = QVariant::fromValue(QColor(colorEdit->text()));
-            }
-            else if (QKeySequenceEdit* keyEdit = inputWidget->findChild<QKeySequenceEdit*>())
-            {
-                value = QVariant::fromValue(keyEdit->keySequence());
-            }
             return value;
+        }
+
+        void DynamicInputWidget::setPlaceholder(const QString& placeholder)
+        {
+            m_placeholder = placeholder;
         }
 
         void DynamicInputWidget::clearLayout()
