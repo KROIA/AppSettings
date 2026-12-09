@@ -35,6 +35,7 @@ public:
 		ADD_TEST(Test_editor::groupPages);
 		ADD_TEST(Test_editor::sectionAmpersand);
 		ADD_TEST(Test_editor::placeholder);
+		ADD_TEST(Test_editor::sectionExpanded);
 	}
 
 private:
@@ -414,6 +415,51 @@ private:
 		// "&&" shows as "A & B" and gives no Alt shortcut
 		TEST_ASSERT(header->text() == "A && B");
 		TEST_ASSERT(QKeySequence::mnemonic(header->text()).isEmpty());
+		editor.hide();
+	}
+
+	TEST_FUNCTION(sectionExpanded)
+	{
+		TEST_START;
+		app();
+
+		Group root("Root");
+		Group open("Open");
+		Group closed("Closed");
+		open.m_value.setName("OpenValue");
+		closed.m_value.setName("ClosedValue");
+		open.setDisplayAsSection(true);
+		closed.setDisplayAsSection(true);
+		open.setSectionExpanded(true);
+		TEST_ASSERT(open.isSectionExpanded() && !closed.isSectionExpanded());
+		root.addGroup(open);
+		root.addGroup(closed);
+
+		TestEditor editor;
+		editor.setGroups({ &root });
+		editor.show();
+		QApplication::processEvents();
+		QToolButton* openHeader = editor.findChild<QToolButton*>("section_Open");
+		QToolButton* closedHeader = editor.findChild<QToolButton*>("section_Closed");
+		TEST_ASSERT(openHeader && closedHeader);
+		if (!openHeader || !closedHeader)
+			return;
+		TEST_ASSERT(openHeader->isChecked() && openHeader->arrowType() == Qt::DownArrow);
+		TEST_ASSERT(!closedHeader->isChecked());
+		bool openVisible = false;
+		bool closedVisible = true;
+		for (QLabel* label : editor.findChildren<QLabel*>())
+		{
+			if (label->text() == "OpenValue")
+				openVisible = label->isVisible();
+			if (label->text() == "ClosedValue")
+				closedVisible = label->isVisible();
+		}
+		TEST_ASSERT(openVisible && !closedVisible);
+
+		// Style hook and bold text
+		TEST_ASSERT(openHeader->property("sectionHeader").toBool());
+		TEST_ASSERT(openHeader->font().bold());
 		editor.hide();
 	}
 

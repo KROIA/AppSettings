@@ -80,6 +80,19 @@ namespace AppSettings
 		bool isDisplayedAsSection() const;
 
 		/// <summary>
+		/// Sets whether the section's header is expanded when the editor builds its page. Default: false (collapsed).
+		/// Only used if the group is displayed as a section.
+		/// </summary>
+		/// <param name="expanded">True to show the section open</param>
+		void setSectionExpanded(bool expanded) { m_sectionExpanded = expanded; }
+
+		/// <summary>
+		/// Gets the value set by setSectionExpanded().
+		/// </summary>
+		/// <returns>True, if the section starts expanded</returns>
+		bool isSectionExpanded() const { return m_sectionExpanded; }
+
+		/// <summary>
 		/// Gets the amount of settings in the settings group. (Not including settings in subgroups)
 		/// </summary>
 		/// <returns>The amount of settings in the settings group</returns>
@@ -246,5 +259,6 @@ namespace AppSettings
 		Validator m_validator;
 		Validator m_warningValidator;
 		bool m_displayAsSection = false;
+		bool m_sectionExpanded = false;
 	};
 }

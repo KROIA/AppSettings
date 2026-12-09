@@ -262,12 +262,18 @@ namespace AppSettings
 			{
 				header = std::make_shared<QToolButton>();
 				header->setObjectName("section_" + section->getKey());
+				// Style sheet hook for all headers: QToolButton[sectionHeader="true"]
+				header->setProperty("sectionHeader", true);
+				QFont font = header->font();
+				font.setBold(true);
+				header->setFont(font);
 				// "&" would be a mnemonic
 				header->setText(QString(section->getName()).replace("&", "&&"));
 				header->setCheckable(true);
 				header->setAutoRaise(true);
 				header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-				header->setArrowType(Qt::RightArrow);
+				header->setChecked(section->isSectionExpanded());
+				header->setArrowType(header->isChecked() ? Qt::DownArrow : Qt::RightArrow);
 				QToolButton* button = header.get();
 				connect(button, &QToolButton::toggled, this, [this, button](bool expanded)
 					{
