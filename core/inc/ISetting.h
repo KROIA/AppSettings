@@ -91,6 +91,12 @@ namespace AppSettings
         void valueChanged();
         void nameChanged();
 
+        /// <summary>
+        /// Emitted by load() when the stored value could not be converted to the setting's type.
+        /// The setting was set to its default value instead (and a warning was logged).
+        /// </summary>
+        void loadFailed();
+
 	protected:
 		QString m_key;
 		QString m_description;

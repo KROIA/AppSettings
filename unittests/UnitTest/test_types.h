@@ -21,6 +21,7 @@ public:
 		ADD_TEST(Test_types::numbers);
 		ADD_TEST(Test_types::listAndMap);
 		ADD_TEST(Test_types::colour);
+		ADD_TEST(Test_types::wrongType);
 	}
 
 private:
@@ -183,5 +184,42 @@ private:
 		loaded.m_group.m_colour.resetToDefault();
 		TEST_ASSERT(loaded.m_group.m_colour.getValue().value<QColor>() == QColor("#1a73e8"));
 		TEST_ASSERT(loaded.m_group.m_colour.isDefault());
+	}
+
+	TEST_FUNCTION(wrongType)
+	{
+		TEST_START;
+
+		TypeSettings loaded;
+		int failed = 0;
+		QObject::connect(&loaded.m_group.m_int, &AppSettings::ISetting::loadFailed, [&failed] { ++failed; });
+		QObject::connect(&loaded.m_group.m_colour, &AppSettings::ISetting::loadFailed, [&failed] { ++failed; });
+		loaded.m_group.m_int.setValue(1);
+		// A setting which already holds a wrong type recovers on load
+		loaded.m_group.m_colour.setValue(QString("broken"));
+
+		QJsonObject json = loaded.saveToJson();
+		QJsonObject group = json["Group"].toObject();
+		TEST_ASSERT(group.contains("Int"));
+		group["Int"] = "abc";
+		group["Colour"] = 5;
+		json["Group"] = group;
+		TEST_ASSERT(loaded.loadFromJson(json));
+
+		TEST_ASSERT(failed == 2);
+		TEST_ASSERT(loaded.m_group.m_int.getValue().userType() == QMetaType::Int);
+		TEST_ASSERT(loaded.m_group.m_int.getValue().toInt() == 42);
+		TEST_ASSERT(loaded.m_group.m_colour.getValue().userType() == QMetaType::QColor);
+		TEST_ASSERT(loaded.m_group.m_colour.getValue().value<QColor>() == QColor("#1a73e8"));
+
+		// Saving afterwards writes the right type
+		QJsonObject saved = loaded.saveToJson()["Group"].toObject();
+		TEST_ASSERT(saved["Int"].isDouble() && saved["Int"].toInt() == 42);
+		TEST_ASSERT(saved["Colour"].toString() == "#1a73e8");
+
+		// A correct file loads without the signal
+		failed = 0;
+		TEST_ASSERT(loaded.loadFromJson(loaded.saveToJson()));
+		TEST_ASSERT(failed == 0);
 	}
 };

@@ -121,7 +121,20 @@ bool Setting::load(const QJsonObject& reader)
 	}
 	else
 	{
-        setValue(jsonValueToVariant(reader[getKey()], m_parameter.second));
+        // The default's type wins, so a setting which already holds a wrong type recovers.
+        // The current value is the hint if its type is right: it carries e.g. the current options of a Selection.
+        const QVariant& typeHint = (!m_default.isValid() || m_parameter.second.userType() == m_default.userType())
+            ? m_parameter.second : m_default;
+        const QVariant value = jsonValueToVariant(reader[getKey()], typeHint);
+        if (typeHint.isValid() && value.userType() != typeHint.userType())
+        {
+            Logger::logWarning("Setting " + getKey().toStdString() + ": the stored value has the wrong type. Using the default value.");
+            if (m_default.isValid())
+                setValue(m_default);
+            emit loadFailed();
+            return true;
+        }
+        setValue(value);
 		return true;
 	}
 }

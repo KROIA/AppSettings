@@ -149,8 +149,9 @@ namespace AppSettings
 
             /// <summary>
             /// Reads the setting from a QJsonObject
-            /// The loaded value is converted to the type of the current value (e.g. an int stays an int,
-            /// a QKeySequence is parsed from its string). If that fails, the unconverted value is used.
+            /// The loaded value is converted to the type of the default value (e.g. an int stays an int,
+            /// a QKeySequence is parsed from its string). If that fails, the default value is used,
+            /// a warning is logged and loadFailed() is emitted.
             /// </summary>
             /// <param name="reader">The QJsonObject to read the setting from</param>
             /// <returns>True, if the setting could be read</returns>
