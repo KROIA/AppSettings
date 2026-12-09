@@ -28,6 +28,7 @@ public:
 		ADD_TEST(Test_editor::cancelSignals);
 		ADD_TEST(Test_editor::warnings);
 		ADD_TEST(Test_editor::colourInput);
+		ADD_TEST(Test_editor::alignedRows);
 		ADD_TEST(Test_editor::description);
 	}
 
@@ -43,6 +44,21 @@ private:
 			addSetting(m_value);
 		}
 		AppSettings::Setting m_value;
+	};
+
+	class KeyGroup : public AppSettings::SettingsGroup
+	{
+	public:
+		KeyGroup()
+			: SettingsGroup("Keys")
+			, m_short("A", QKeySequence("Ctrl+A"))
+			, m_long("A much longer label for this shortcut", QKeySequence("Ctrl+B"))
+		{
+			addSetting(m_short);
+			addSetting(m_long);
+		}
+		AppSettings::Setting m_short;
+		AppSettings::Setting m_long;
 	};
 
 	class Owner : public AppSettings::ApplicationSettings
@@ -233,5 +249,35 @@ private:
 		TEST_ASSERT(row.matchesFilter("ROTATES"));
 		TEST_ASSERT(row.matchesFilter("Drehen"));
 		TEST_ASSERT(!row.matchesFilter("delete"));
+	}
+
+	TEST_FUNCTION(alignedRows)
+	{
+		TEST_START;
+		app();
+
+		KeyGroup group;
+		TestEditor editor;
+		editor.setGroups({ &group });
+		editor.resize(800, 400);
+		editor.show();
+		editor.setInputMinimumWidth(220);
+		TEST_ASSERT(editor.getInputMinimumWidth() == 220);
+		QApplication::processEvents();
+
+		QList<AppSettings::UI::DynamicInputWidget*> inputs = editor.findChildren<AppSettings::UI::DynamicInputWidget*>();
+		TEST_ASSERT(inputs.size() == 2);
+		if (inputs.size() != 2)
+			return;
+		for (AppSettings::UI::DynamicInputWidget* input : inputs)
+			TEST_ASSERT(input->width() == 220);
+		const int right0 = inputs[0]->mapTo(&editor, QPoint(inputs[0]->width(), 0)).x();
+		const int right1 = inputs[1]->mapTo(&editor, QPoint(inputs[1]->width(), 0)).x();
+		TEST_ASSERT(right0 == right1);
+
+		// 0 restores the default layout
+		editor.setInputMinimumWidth(0);
+		TEST_ASSERT(inputs[0]->maximumWidth() == QWIDGETSIZE_MAX);
+		editor.hide();
 	}
 };

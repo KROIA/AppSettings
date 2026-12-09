@@ -92,6 +92,24 @@ namespace AppSettings
 			return owners;
 		}
 
+		void UI_AppSettingsEditor::setInputMinimumWidth(int width)
+		{
+			m_inputMinimumWidth = std::max(0, width);
+			for (const auto& it : m_listViewWidgets)
+			{
+				for (const auto& widget : it.second)
+				{
+					if (SettingsWidget* w = dynamic_cast<SettingsWidget*>(widget.get()))
+						w->setInputMinimumWidth(m_inputMinimumWidth);
+				}
+			}
+		}
+
+		int UI_AppSettingsEditor::getInputMinimumWidth() const
+		{
+			return m_inputMinimumWidth;
+		}
+
 		void UI_AppSettingsEditor::closeEvent(QCloseEvent* event)
 		{
 			// Save and Cancel hide the window without a close event, so this is the window's own close button
@@ -214,6 +232,7 @@ namespace AppSettings
 			{
 				UI::SettingsWidget* widget = new UI::SettingsWidget();
 				widget->setSetting(s);
+				widget->setInputMinimumWidth(m_inputMinimumWidth);
 				return widget;
 			}
 			else if (MapSetting* ms = dynamic_cast<MapSetting*>(setting))

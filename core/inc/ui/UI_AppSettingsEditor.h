@@ -50,6 +50,21 @@ namespace AppSettings
 			/// </summary>
 			static std::vector<ApplicationSettings*> getOwners(const std::vector<SettingsGroup*>& groups);
 
+			/// <summary>
+			/// Lines up the rows of single settings: the label is left-aligned and takes the free space,
+			/// the input gets this width and sits with the reset button on the right edge,
+			/// so all inputs share the same width and right edge.
+			/// 0 (default) keeps the default row layout.
+			/// </summary>
+			/// <param name="width">Width of the input fields in pixels, 0 for the default layout</param>
+			void setInputMinimumWidth(int width);
+
+			/// <summary>
+			/// Gets the width set by setInputMinimumWidth().
+			/// </summary>
+			/// <returns>The input width, 0 for the default layout</returns>
+			int getInputMinimumWidth() const;
+
 		signals:
 			/// <summary>
 			/// Emitted after the settings were saved by the Save button.
@@ -94,6 +109,7 @@ namespace AppSettings
 			QWidget* m_spacer = nullptr;
 			std::vector<SettingsGroup*> m_groups;
 			SettingsGroup* m_currentVisibleGroup = nullptr;
+			int m_inputMinimumWidth = 0;
 
 			struct TreeItem
 			{

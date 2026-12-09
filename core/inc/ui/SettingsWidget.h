@@ -27,6 +27,13 @@ namespace AppSettings
 			void setSetting(Setting* setting);
 			Setting* getSetting() const{ return m_setting;}
 
+			/// <summary>
+			/// Lines up the row: if width > 0, the label takes the free space and the input gets this width,
+			/// right-aligned with the reset button. 0 restores the default layout.
+			/// </summary>
+			/// <param name="width">Width of the input in pixels, 0 for the default layout</param>
+			void setInputMinimumWidth(int width);
+
 		signals:
 			void valueChanged();
 

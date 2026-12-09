@@ -50,6 +50,18 @@ namespace AppSettings
 			}
 		}
 
+		void SettingsWidget::setInputMinimumWidth(int width)
+		{
+			m_layout->setStretchFactor(m_nameLabel, width > 0 ? 1 : 0);
+			if (width > 0)
+				m_inputWidget->setFixedWidth(width);
+			else
+			{
+				m_inputWidget->setMinimumWidth(0);
+				m_inputWidget->setMaximumWidth(QWIDGETSIZE_MAX);
+			}
+		}
+
 		void SettingsWidget::saveSetting() 
 		{
 			if (!m_setting)
