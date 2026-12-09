@@ -109,6 +109,29 @@ namespace AppSettings
 			/// <returns>True, if the filter searches the whole tree</returns>
 			bool isFilterWholeTree() const;
 
+			/// <summary>
+			/// Shows a widget of the application below the rows and sections of the group's page
+			/// (e.g. a "Reset all shortcuts" button). It is hidden while another group is shown.
+			/// The editor takes ownership of the footer (it is deleted with the editor).
+			/// A new footer or nullptr removes the old one from the editor and gives it back to the caller (parent nullptr).
+			/// Not shown on a group with a custom page (setGroupPage()).
+			/// </summary>
+			/// <param name="group">Group whose footer is replaced</param>
+			/// <param name="footer">Widget to show, nullptr for none</param>
+			void setGroupFooter(SettingsGroup* group, QWidget* footer);
+
+		signals:
+			/// <summary>
+			/// Emitted after the editor created the row of a setting, before it is shown.
+			/// Rows are created when their page is first shown after the editor was opened.
+			/// For a Setting the row is a SettingsWidget: getInputWidget() and getLayout() let the
+			/// application add widgets next to the input or replace it (hide it and write the value with
+			/// getInputWidget()->setValue(), it is still what Save stores).
+			/// </summary>
+			/// <param name="setting">The setting of the row</param>
+			/// <param name="row">The new row widget</param>
+			void rowCreated(AppSettings::ISetting* setting, AppSettings::ISettingsWidget* row);
+
 		signals:
 			/// <summary>
 			/// Emitted after the settings were saved by the Save button.
@@ -178,6 +201,7 @@ namespace AppSettings
 				bool showFilter;
 			};
 			std::unordered_map<SettingsGroup*, GroupPage> m_groupPages;
+			std::unordered_map<SettingsGroup*, QPointer<QWidget>> m_groupFooters;
 		};
 	}
 }

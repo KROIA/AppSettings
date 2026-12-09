@@ -134,6 +134,27 @@ namespace AppSettings
 			}
 		}
 
+		void UI_AppSettingsEditor::setGroupFooter(SettingsGroup* group, QWidget* footer)
+		{
+			if (!group)
+				return;
+			QPointer<QWidget>& slot = m_groupFooters[group];
+			if (slot && slot != footer)
+			{
+				m_scrollArea->widget()->layout()->removeWidget(slot);
+				slot->hide();
+				slot->setParent(nullptr);
+			}
+			slot = footer;
+			if (footer)
+			{
+				footer->setParent(m_scrollArea->widget());
+				footer->hide();
+			}
+			if (m_currentVisibleGroup == group)
+				showSettingsGroup(group);
+		}
+
 		bool UI_AppSettingsEditor::hasGroupPage(const SettingsGroup* group) const
 		{
 			const auto it = m_groupPages.find(const_cast<SettingsGroup*>(group));
@@ -250,7 +271,10 @@ namespace AppSettings
 			for (ISetting* setting : group->getSettings())
 			{
 				if (ISettingsWidget* w = createSettingsWidget(setting))
+				{
 					rows.push_back(std::shared_ptr<ISettingsWidget>(w));
+					emit rowCreated(setting, w);
+				}
 			}
 			return rows;
 		}
@@ -306,6 +330,11 @@ namespace AppSettings
 				if (it.second.page)
 					it.second.page->hide();
 			}
+			for (const auto& it : m_groupFooters)
+			{
+				if (it.second)
+					take(it.second);
+			}
 			const auto page = m_groupPages.find(group);
 			const bool hasPage = page != m_groupPages.end() && page->second.page;
 			m_scrollArea->setVisible(!hasPage);
@@ -353,6 +382,9 @@ namespace AppSettings
 					put(w.get());
 				}
 			}
+			const auto footer = m_groupFooters.find(group);
+			if (footer != m_groupFooters.end() && footer->second)
+				put(footer->second);
 
 			m_spacer = new QWidget(this);
 			m_spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);

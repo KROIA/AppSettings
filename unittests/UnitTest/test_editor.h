@@ -37,6 +37,7 @@ public:
 		ADD_TEST(Test_editor::placeholder);
 		ADD_TEST(Test_editor::sectionExpanded);
 		ADD_TEST(Test_editor::filterTree);
+		ADD_TEST(Test_editor::rowHooks);
 	}
 
 private:
@@ -530,6 +531,69 @@ private:
 		filter->clear();
 		TEST_ASSERT(!keysItem->isHidden() && !otherItem->isHidden());
 		editor.hide();
+	}
+
+	TEST_FUNCTION(rowHooks)
+	{
+		TEST_START;
+		app();
+
+		QTemporaryDir dir;
+		Owner owner(dir.path(), "Hooks");
+		Group child("Child");
+		owner.m_group.addGroup(child);
+
+		TestEditor editor;
+		QPushButton* footer = new QPushButton("Reset all");
+		editor.setGroupFooter(&owner.m_group, footer);
+		TEST_ASSERT(footer->parent() != nullptr);
+
+		int created = 0;
+		QObject::connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::rowCreated,
+			[&created, &owner](AppSettings::ISetting* setting, AppSettings::ISettingsWidget* row)
+			{
+				++created;
+				AppSettings::UI::SettingsWidget* w = dynamic_cast<AppSettings::UI::SettingsWidget*>(row);
+				if (setting != &owner.m_group.m_value || !w)
+					return;
+				// Replace the input: the app's own editor writes through the hidden input widget
+				w->getInputWidget()->hide();
+				QPushButton* custom = new QPushButton("Set 7", w);
+				w->getLayout()->insertWidget(2, custom);
+				QObject::connect(custom, &QPushButton::clicked, w, [w] { w->getInputWidget()->setValue(7); });
+			});
+
+		editor.setGroups({ &owner.m_group });
+		editor.show();
+		QApplication::processEvents();
+		TEST_ASSERT(created == 1);
+		TEST_ASSERT(footer->isVisible());
+
+		QPushButton* custom = nullptr;
+		for (QPushButton* b : editor.findChildren<QPushButton*>())
+		{
+			if (b->text() == "Set 7")
+				custom = b;
+		}
+		TEST_ASSERT(custom && custom->isVisible());
+		if (!custom)
+			return;
+		custom->click();
+
+		// The footer hides with its page
+		TEST_ASSERT(editor.selectGroup(&child));
+		TEST_ASSERT(created == 2);
+		TEST_ASSERT(!footer->isVisible());
+		TEST_ASSERT(editor.selectGroup(&owner.m_group));
+		TEST_ASSERT(footer->isVisible());
+
+		click(editor, "save_pushButton");
+		TEST_ASSERT(owner.m_group.m_value.getValue().toInt() == 7);
+
+		// nullptr gives the footer back
+		editor.setGroupFooter(&owner.m_group, nullptr);
+		TEST_ASSERT(footer->parent() == nullptr);
+		delete footer;
 	}
 
 	TEST_FUNCTION(groupPages)

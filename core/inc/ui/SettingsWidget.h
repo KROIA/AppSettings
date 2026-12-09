@@ -34,6 +34,19 @@ namespace AppSettings
 			/// <param name="width">Width of the input in pixels, 0 for the default layout</param>
 			void setInputMinimumWidth(int width);
 
+			/// <summary>
+			/// Gets the input of the row. Its value is what saveSetting() stores.
+			/// </summary>
+			/// <returns>The input widget</returns>
+			DynamicInputWidget* getInputWidget() const { return m_inputWidget; }
+
+			/// <summary>
+			/// Gets the row's layout: name label, input, reset button. Insert own widgets here,
+			/// e.g. a folder button after the input (index 2).
+			/// </summary>
+			/// <returns>The row's layout</returns>
+			QHBoxLayout* getLayout() const { return m_layout; }
+
 		signals:
 			void valueChanged();
 
