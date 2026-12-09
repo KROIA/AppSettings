@@ -16,15 +16,30 @@ AppSettings::Setting m_wire = AppSettings::Setting("Colour", QColor("#1a73e8"));
 AppSettings::Setting m_theme = AppSettings::Setting("Accent", QColor()); // "no colour" = use the theme's default
 ```
 A `QColor` is saved as `"#rrggbb"`, or `"#aarrggbb"` if alpha is not 255. An invalid `QColor` is saved as `""` and loads back invalid.
-The editor shows a colour button (opens `QColorDialog`), a text field for `#rrggbb` and a clear button. Their objectNames are `colour_button`, `colour_lineEdit` and `colour_clearButton`.
+The editor shows a colour button (opens `QColorDialog`), a text field for `#rrggbb` and a clear button. Their objectNames are `colour_button`, `colour_lineEdit` and `colour_clearButton` (for styling only; renaming them is safe).
+
+### Opaque colours
+```cpp
+m_background.setColourAlpha(false); // default: true
+```
+The value, the default and loaded values are made opaque (alpha 255) and saved as `#rrggbb`. The colour dialog has no alpha channel, and a typed `#aarrggbb` is read as opaque.
+
+### Placeholders
+```cpp
+m_accent.setPlaceholder(tr("Theme colour")); // empty (default) = the library's text
+```
+The editor shows the placeholder in an empty text or colour field. Pass a text translated by the application; it is read when the editor builds the row.
 
 ### Types are kept on load
 ```cpp
 AppSettings::Setting m_count = AppSettings::Setting("Count", 5);
 settings.load(); // m_count still holds an int, not a double
 ```
-`load()` converts the stored value to the type of the setting's current value.
-If that is not possible without losing data, the loaded value is kept as it is and a warning is logged.
+`load()` converts the stored value to the type of the setting's default value.
+If that is not possible without losing data (e.g. `"abc"` for an int), the setting gets its default value, a warning is logged and `ISetting::loadFailed()` is emitted:
+```cpp
+connect(&m_count, &AppSettings::ISetting::loadFailed, this, [] { /* tell the user it was reset */ });
+```
 
 ### Default values and reset
 ```cpp
@@ -74,7 +89,13 @@ An empty list (default) shows all root groups. The groups must outlive the edito
 Save writes only the `ApplicationSettings` files that own a shown group; other settings files are not touched.
 
 ### Filter in the editor
-The filter field above the settings list shows only the settings whose name, description or saved value contains the typed text (case insensitive).
+The filter field above the settings list shows only the settings whose name, description or saved value contains the typed text (case insensitive, surrounding spaces ignored). A section whose title matches shows all its rows.
+
+To search all groups instead of only the shown page:
+```cpp
+editor.setFilterWholeTree(true); // default: false
+```
+Tree items of groups without a match are hidden (a parent stays if a child matches), and if the shown group has no match, the first matching group is selected. A group matches by its name, its rows, or a section title or row. Groups with a custom page match by their name only.
 
 ### Descriptions (tooltips)
 ```cpp
@@ -92,8 +113,10 @@ Labels are left-aligned and take the free space; every input gets this width and
 ```cpp
 m_bitStyle.setDisplayAsSection(true);  // a child group of m_wireStyles
 m_intStyle.setDisplayAsSection(true);
+m_intStyle.setSectionExpanded(true);   // starts open (default: collapsed)
 ```
-A section has no node in the group tree. Its parent's page shows it as a collapsible header (objectName `section_<key>`) with its rows beneath, collapsed by default. A section shows its own settings only; root groups are always tree nodes.
+A section has no node in the group tree. Its parent's page shows it as a collapsible header (objectName `section_<key>`, bold) with its rows beneath. A section shows its own settings only; root groups are always tree nodes.
+All headers carry the property `sectionHeader=true`, so a style sheet can target them: `QToolButton[sectionHeader="true"] { color: #1a73e8; }`.
 The expanded state is kept while the editor is open. The filter also searches collapsed sections: a section with a match expands, one without is hidden. "Reset group" and Save include the section rows.
 
 ### Custom pages, select a group by key
@@ -106,6 +129,23 @@ editor.selectGroup(&m_scripts);    // or by pointer
 While the group is selected, the page replaces the settings list (and the filter field unless `showFilter` is true); the group's own settings are not shown as rows.
 `setGroupPage(group, nullptr)` removes the page and gives it back to the caller. Every tree item holds its group key as `Qt::UserRole` data.
 `selectGroup` works while the editor is shown (the tree is built on show) and returns false for an unknown group.
+
+### Row hooks and footers
+```cpp
+connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::rowCreated, this,
+    [this](AppSettings::ISetting* setting, AppSettings::ISettingsWidget* row)
+{
+    auto* w = dynamic_cast<AppSettings::UI::SettingsWidget*>(row);
+    if (setting != &m_folder || !w)
+        return;
+    auto* browse = new QPushButton("...", w);
+    w->getLayout()->insertWidget(2, browse); // label, input, [browse], reset button
+    connect(browse, &QPushButton::clicked, w, [w] { w->getInputWidget()->setValue(pickFolder()); });
+});
+editor.setGroupFooter(&m_shortcuts, new QPushButton(tr("Reset all shortcuts"))); // the editor owns it
+```
+`rowCreated` is emitted once per row when its page is first shown after the editor opened. To replace an input, hide `getInputWidget()` and put your own widget in the layout; write its value with `getInputWidget()->setValue()`, which is what Save stores.
+A footer shows below the group's rows and sections and hides with its page. `setGroupFooter(group, nullptr)` gives it back to the caller.
 
 ### Stable keys (translated names)
 A setting or group is saved under its name by default. If the name is translated, a saved file would no longer match after a language switch. Set a fixed key to avoid that:
@@ -153,6 +193,7 @@ cmake --build build/x64-Debug --target AppSettings_lupdate
 
 | Version | Date | Notes |
 |---|---|---|
+| [1.4.0](changelogs/1.4.0.md) | 2026-12-09 | Row hooks and group footers, whole-tree filter, section options, opaque colours, placeholders, type-safe load (GitHub #11–#17) |
 | [1.3.0](changelogs/1.3.0.md) | 2026-12-09 | Colour settings, descriptions, aligned rows, collapsible sections, custom group pages (GitHub #6–#10) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-01 | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
 | [1.1.0](changelogs/1.1.0.md) | included in 1.2.0 | Key sequences, default values and reset, validation, editor filter, translations |
