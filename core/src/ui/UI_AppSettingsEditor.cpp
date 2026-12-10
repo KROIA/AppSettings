@@ -38,6 +38,7 @@ namespace AppSettings
 			m_scrollArea->setWidgetResizable(true);
 
 			connect(ui->filter_lineEdit, &QLineEdit::textChanged, this, &UI_AppSettingsEditor::applyFilter);
+			connect(m_treeWidget, &QTreeWidget::currentItemChanged, this, &UI_AppSettingsEditor::onTreeWidgetSelecionChanged);
 		}
 
 		UI_AppSettingsEditor::~UI_AppSettingsEditor()
@@ -184,6 +185,16 @@ namespace AppSettings
 			return false;
 		}
 
+		SettingsGroup* UI_AppSettingsEditor::currentGroup() const
+		{
+			return m_currentVisibleGroup;
+		}
+
+		QString UI_AppSettingsEditor::currentGroupKey() const
+		{
+			return m_currentVisibleGroup ? m_currentVisibleGroup->getKey() : QString();
+		}
+
 		int UI_AppSettingsEditor::getInputMinimumWidth() const
 		{
 			return m_inputMinimumWidth;
@@ -223,8 +234,6 @@ namespace AppSettings
 		{
 			m_treeWidget->clear();
 			m_treeItems.clear();
-			//connect(m_treeWidget, &QTreeWidget::itemClicked, this, &UI_AppSettingsEditor::onTreeElementClicked);
-			connect(m_treeWidget, &QTreeWidget::currentItemChanged, this, &UI_AppSettingsEditor::onTreeWidgetSelecionChanged);
 
 			m_listViewWidgets.clear();
 			m_sectionHeaders.clear();
@@ -312,6 +321,14 @@ namespace AppSettings
 		{
 			if (!group)
 				return;
+			SettingsGroup* const previous = m_currentVisibleGroup;
+			// After the rows or page are shown and filtered. Not if a nested call (the whole-tree
+			// filter selecting another group) switched the group meanwhile: that call emitted it.
+			auto notify = [this, previous, group]
+				{
+					if (group != previous && m_currentVisibleGroup == group)
+						emit currentGroupChanged(group->getKey());
+				};
 			QLayout* layout = m_scrollArea->widget()->layout();
 			auto take = [layout](QWidget* w)
 				{
@@ -368,6 +385,7 @@ namespace AppSettings
 			{
 				page->second.page->show();
 				m_currentVisibleGroup = group;
+				notify();
 				return;
 			}
 
@@ -391,6 +409,7 @@ namespace AppSettings
 			layout->addWidget(m_spacer);
 			m_currentVisibleGroup = group;
 			applyFilter();
+			notify();
 		}
 		ISettingsWidget* UI_AppSettingsEditor::createSettingsWidget(ISetting* setting)
 		{

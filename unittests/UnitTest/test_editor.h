@@ -38,6 +38,7 @@ public:
 		ADD_TEST(Test_editor::sectionExpanded);
 		ADD_TEST(Test_editor::filterTree);
 		ADD_TEST(Test_editor::rowHooks);
+		ADD_TEST(Test_editor::currentGroup);
 	}
 
 private:
@@ -647,6 +648,76 @@ private:
 		TEST_ASSERT(page->parent() == nullptr);
 		TEST_ASSERT(rows->isVisible());
 		delete page;
+		editor.hide();
+	}
+
+	TEST_FUNCTION(currentGroup)
+	{
+		TEST_START;
+		app();
+
+		Group root("General");
+		Group keys("Keys");
+		Group other("Other");
+		root.setKey("general");
+		keys.setKey("keys");
+		other.setKey("other");
+		keys.m_value.setName("Zoom");
+		root.addGroup(keys);
+		root.addGroup(other);
+
+		TestEditor editor;
+		QStringList emitted;
+		bool getterMatches = true;
+		QObject::connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::currentGroupChanged,
+			[&emitted, &editor, &getterMatches](const QString& key)
+			{
+				getterMatches &= editor.currentGroupKey() == key;
+				emitted << key;
+			});
+		TEST_ASSERT(editor.currentGroup() == nullptr && editor.currentGroupKey().isEmpty());
+
+		// Opening the editor shows the first group. Reopened 3 times: still one emission per change
+		editor.setGroups({ &root });
+		for (int i = 0; i < 3; ++i)
+		{
+			editor.show();
+			QApplication::processEvents();
+			TEST_ASSERT(emitted == QStringList{ "general" });
+			emitted.clear();
+			if (i < 2)
+				click(editor, "cancel_pushButton");
+		}
+		TEST_ASSERT(editor.currentGroup() == &root);
+
+		// selectGroup() of the shown group changes nothing
+		TEST_ASSERT(editor.selectGroup(&root));
+		TEST_ASSERT(emitted.isEmpty());
+
+		TEST_ASSERT(editor.selectGroup(QString("other")));
+		TEST_ASSERT(emitted == QStringList{ "other" });
+		emitted.clear();
+
+		// A tree click
+		QTreeWidget* tree = editor.findChild<QTreeWidget*>("group_treeWidget");
+		TEST_ASSERT(tree);
+		if (!tree)
+			return;
+		tree->setCurrentItem(tree->topLevelItem(0));
+		TEST_ASSERT(emitted == QStringList{ "general" });
+		emitted.clear();
+
+		// The whole-tree filter selects the first match
+		editor.setFilterWholeTree(true);
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		TEST_ASSERT(filter);
+		if (!filter)
+			return;
+		filter->setText("Zoom");
+		TEST_ASSERT(emitted == QStringList{ "keys" });
+		TEST_ASSERT(editor.currentGroup() == &keys);
+		TEST_ASSERT(getterMatches);
+		filter->clear();
 		editor.hide();
 	}
 };

@@ -95,6 +95,18 @@ namespace AppSettings
 			bool selectGroup(const QString& key);
 
 			/// <summary>
+			/// Gets the group whose rows or page are shown.
+			/// </summary>
+			/// <returns>The shown group, nullptr while the editor is closed</returns>
+			SettingsGroup* currentGroup() const;
+
+			/// <summary>
+			/// Gets the key (SettingsGroup::getKey()) of the shown group.
+			/// </summary>
+			/// <returns>The key, empty while no group is shown</returns>
+			QString currentGroupKey() const;
+
+			/// <summary>
 			/// True: the filter field searches all groups. Tree items of groups without a match are hidden
 			/// (a parent stays visible if a child matches) and, if the shown group has no match, the first
 			/// matching group is selected. A group matches by its name, a row, or a section title or row.
@@ -131,6 +143,13 @@ namespace AppSettings
 			/// <param name="setting">The setting of the row</param>
 			/// <param name="row">The new row widget</param>
 			void rowCreated(AppSettings::ISetting* setting, AppSettings::ISettingsWidget* row);
+
+			/// <summary>
+			/// Emitted once after another group's rows or page are shown: on a tree click, selectGroup(),
+			/// the first group when the editor is opened, and the whole-tree filter selecting a match.
+			/// </summary>
+			/// <param name="key">Key (SettingsGroup::getKey()) of the shown group</param>
+			void currentGroupChanged(const QString& key);
 
 		signals:
 			/// <summary>
