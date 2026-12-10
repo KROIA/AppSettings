@@ -122,6 +122,18 @@ namespace AppSettings
 			bool isFilterWholeTree() const;
 
 			/// <summary>
+			/// Gets the text of the filter field, trimmed as the editor uses it.
+			/// </summary>
+			/// <returns>The filter text</returns>
+			QString filterText() const;
+
+			/// <summary>
+			/// Writes the filter field. The editor filters and emits filterChanged() as if the user typed it.
+			/// </summary>
+			/// <param name="text">New filter text</param>
+			void setFilterText(const QString& text);
+
+			/// <summary>
 			/// Shows a widget of the application below the rows and sections of the group's page
 			/// (e.g. a "Reset all shortcuts" button). It is hidden while another group is shown.
 			/// The editor takes ownership of the footer (it is deleted with the editor).
@@ -150,6 +162,14 @@ namespace AppSettings
 			/// </summary>
 			/// <param name="key">Key (SettingsGroup::getKey()) of the shown group</param>
 			void currentGroupChanged(const QString& key);
+
+			/// <summary>
+			/// Emitted once per change of the filter field, after the editor applied the filter
+			/// (and, with setFilterWholeTree(true), after it selected another group).
+			/// A custom page with a visible filter field (setGroupPage()) can filter itself here.
+			/// </summary>
+			/// <param name="text">The filter text, trimmed (filterText())</param>
+			void filterChanged(const QString& text);
 
 		signals:
 			/// <summary>

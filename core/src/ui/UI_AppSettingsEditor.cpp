@@ -37,7 +37,12 @@ namespace AppSettings
 			m_scrollArea->setWidget(central);
 			m_scrollArea->setWidgetResizable(true);
 
-			connect(ui->filter_lineEdit, &QLineEdit::textChanged, this, &UI_AppSettingsEditor::applyFilter);
+			// Not inside applyFilter(): it runs again for section toggles and nested group switches
+			connect(ui->filter_lineEdit, &QLineEdit::textChanged, this, [this]
+				{
+					applyFilter();
+					emit filterChanged(filterText());
+				});
 			connect(m_treeWidget, &QTreeWidget::currentItemChanged, this, &UI_AppSettingsEditor::onTreeWidgetSelecionChanged);
 		}
 
@@ -546,7 +551,7 @@ namespace AppSettings
 			// Sections are searched even when collapsed: a section with a match expands,
 			// one without a match is hidden while a filter is set.
 			// A section whose title matches shows all its rows.
-			const QString text = ui->filter_lineEdit->text().trimmed();
+			const QString text = filterText();
 			if (filterTree(text))
 				return; // another group was selected, its page was filtered
 			if (!m_currentVisibleGroup || hasGroupPage(m_currentVisibleGroup))
@@ -625,6 +630,16 @@ namespace AppSettings
 		bool UI_AppSettingsEditor::isFilterWholeTree() const
 		{
 			return m_filterWholeTree;
+		}
+
+		QString UI_AppSettingsEditor::filterText() const
+		{
+			return ui->filter_lineEdit->text().trimmed();
+		}
+
+		void UI_AppSettingsEditor::setFilterText(const QString& text)
+		{
+			ui->filter_lineEdit->setText(text);
 		}
 		void UI_AppSettingsEditor::on_resetGroup_pushButton_clicked()
 		{

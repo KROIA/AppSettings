@@ -39,6 +39,7 @@ public:
 		ADD_TEST(Test_editor::filterTree);
 		ADD_TEST(Test_editor::rowHooks);
 		ADD_TEST(Test_editor::currentGroup);
+		ADD_TEST(Test_editor::filterSignal);
 	}
 
 private:
@@ -718,6 +719,48 @@ private:
 		TEST_ASSERT(editor.currentGroup() == &keys);
 		TEST_ASSERT(getterMatches);
 		filter->clear();
+		editor.hide();
+	}
+
+	TEST_FUNCTION(filterSignal)
+	{
+		TEST_START;
+		app();
+
+		Group root("General");
+		Group keys("Keys");
+		root.setKey("general");
+		keys.setKey("keys");
+		keys.m_value.setName("Zoom");
+		root.addGroup(keys);
+
+		TestEditor editor;
+		editor.setGroups({ &root });
+		editor.setFilterWholeTree(true);
+		editor.show();
+		QApplication::processEvents();
+
+		QStringList texts;
+		QStringList groups;
+		QObject::connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::filterChanged,
+			[&](const QString& text)
+			{
+				texts << text;
+				groups << editor.currentGroupKey(); // the page switch is already done
+			});
+
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		TEST_ASSERT(filter);
+		if (!filter)
+			return;
+		filter->setText(" Zoom ");
+		TEST_ASSERT(texts == QStringList{ "Zoom" });
+		TEST_ASSERT(groups == QStringList{ "keys" });
+		TEST_ASSERT(editor.filterText() == "Zoom");
+
+		editor.setFilterText("");
+		TEST_ASSERT(texts == (QStringList{ "Zoom", "" }));
+		TEST_ASSERT(filter->text().isEmpty() && editor.filterText().isEmpty());
 		editor.hide();
 	}
 };
