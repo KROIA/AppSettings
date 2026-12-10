@@ -190,6 +190,11 @@ namespace AppSettings
 			/// <param name="isError">True for an error which blocks saving, false for a warning</param>
 			virtual void showMessage(const QString& message, bool isError);
 
+			/// <summary>
+			/// Translates the editor's own texts again on QEvent::LanguageChange (AppSettings::installTranslator()).
+			/// </summary>
+			void changeEvent(QEvent* event) override;
+
 		private slots:
 			void onTreeWidgetSelecionChanged(QTreeWidgetItem* current, QTreeWidgetItem* previous);
 

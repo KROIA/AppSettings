@@ -14,6 +14,7 @@
 #include <QToolButton>
 #include <QHBoxLayout>
 #include <QColorDialog>
+#include <QEvent>
 #include "Utilities.h"
 #include <limits>
 
@@ -126,8 +127,8 @@ namespace AppSettings
 					QKeySequenceEdit* keyEdit = new QKeySequenceEdit(value.value<QKeySequence>(), container);
 					m_keyEdit = keyEdit;
 					QToolButton* clearButton = new QToolButton(container);
+					clearButton->setObjectName("keySequence_clearButton");
 					clearButton->setText("X");
-					clearButton->setToolTip(tr("Tastenkürzel löschen"));
 					hLayout->addWidget(keyEdit);
 					hLayout->addWidget(clearButton);
 					connect(keyEdit, &QKeySequenceEdit::keySequenceChanged, this, [this] {emit valueChanged(); });
@@ -148,15 +149,12 @@ namespace AppSettings
 					hLayout->setContentsMargins(0, 0, 0, 0);
 					QToolButton* colorButton = new QToolButton(container);
 					colorButton->setObjectName("colour_button");
-					colorButton->setToolTip(tr("Farbe wählen"));
 					QLineEdit* lineEdit = new QLineEdit(colorToText(value.value<QColor>()), container);
 					lineEdit->setObjectName("colour_lineEdit");
-					lineEdit->setPlaceholderText(m_placeholder.isEmpty() ? tr("keine Farbe") : m_placeholder);
 					m_colourEdit = lineEdit;
 					QToolButton* clearButton = new QToolButton(container);
 					clearButton->setObjectName("colour_clearButton");
 					clearButton->setText("X");
-					clearButton->setToolTip(tr("Farbe löschen"));
 					hLayout->addWidget(colorButton);
 					hLayout->addWidget(lineEdit, 1);
 					hLayout->addWidget(clearButton);
@@ -202,7 +200,28 @@ namespace AppSettings
                     break;
                 }
             }
+            retranslate();
             emit inputRebuilt();
+        }
+
+        void DynamicInputWidget::retranslate()
+        {
+            // The fields are found by object name: only the key sequence and colour inputs have own texts
+            if (QToolButton* button = findChild<QToolButton*>("keySequence_clearButton"))
+                button->setToolTip(tr("Tastenkürzel löschen"));
+            if (QToolButton* button = findChild<QToolButton*>("colour_button"))
+                button->setToolTip(tr("Farbe wählen"));
+            if (QToolButton* button = findChild<QToolButton*>("colour_clearButton"))
+                button->setToolTip(tr("Farbe löschen"));
+            if (m_colourEdit)
+                m_colourEdit->setPlaceholderText(m_placeholder.isEmpty() ? tr("keine Farbe") : m_placeholder);
+        }
+
+        void DynamicInputWidget::changeEvent(QEvent* event)
+        {
+            QWidget::changeEvent(event);
+            if (event->type() == QEvent::LanguageChange)
+                retranslate();
         }
 
         QWidget* DynamicInputWidget::field() const

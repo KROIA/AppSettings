@@ -43,6 +43,7 @@ public:
 		ADD_TEST(Test_editor::currentGroup);
 		ADD_TEST(Test_editor::filterSignal);
 		ADD_TEST(Test_editor::inputRebuilt);
+		ADD_TEST(Test_editor::languageChange);
 	}
 
 private:
@@ -811,6 +812,90 @@ private:
 		input->setValue(QString("text"));
 		TEST_ASSERT(rebuilt == 3);
 		TEST_ASSERT(qobject_cast<QLineEdit*>(fieldInHandler) && fieldInHandler == input->field());
+		editor.hide();
+	}
+
+	TEST_FUNCTION(languageChange)
+	{
+		TEST_START;
+		app();
+
+		class LanguageGroup : public AppSettings::SettingsGroup
+		{
+		public:
+			LanguageGroup()
+				: SettingsGroup("Language")
+				, m_colour("Colour", QColor(Qt::red))
+				, m_key("Key", QKeySequence("Ctrl+A"))
+			{
+				addSetting(m_colour);
+				addSetting(m_key);
+			}
+			AppSettings::Setting m_colour;
+			AppSettings::Setting m_key;
+		};
+		LanguageGroup group;
+
+		// German source texts, built from code points so this file stays ASCII (ue = U+00FC, ae = U+00E4, oe = U+00F6)
+		const QString ue(QChar(0x00FC));
+		const QString ae(QChar(0x00E4));
+		const QString oe(QChar(0x00F6));
+
+		TEST_ASSERT(AppSettings::installTranslator(QLocale(QLocale::German)));
+		TestEditor editor;
+		editor.setGroups({ &group });
+		editor.show();
+		QApplication::processEvents();
+
+		QPushButton* save = editor.findChild<QPushButton*>("save_pushButton");
+		QPushButton* cancel = editor.findChild<QPushButton*>("cancel_pushButton");
+		QPushButton* resetGroup = editor.findChild<QPushButton*>("resetGroup_pushButton");
+		QLineEdit* filter = editor.findChild<QLineEdit*>("filter_lineEdit");
+		QToolButton* colourButton = editor.findChild<QToolButton*>("colour_button");
+		QToolButton* keyClear = editor.findChild<QToolButton*>("keySequence_clearButton");
+		QLineEdit* colourEdit = editor.findChild<QLineEdit*>("colour_lineEdit");
+		AppSettings::UI::SettingsWidget* row = editor.findChild<AppSettings::UI::SettingsWidget*>();
+		TEST_ASSERT(save && cancel && resetGroup && filter && colourButton && keyClear && colourEdit && row);
+		if (!save || !cancel || !resetGroup || !filter || !colourButton || !keyClear || !colourEdit || !row)
+			return;
+		auto resetTip = [row]
+			{
+				for (QToolButton* b : row->findChildren<QToolButton*>(QString(), Qt::FindDirectChildrenOnly))
+					return b->toolTip();
+				return QString();
+			};
+		TEST_ASSERT(save->text() == "Speichern");
+		TEST_ASSERT(resetTip().startsWith("Auf Standardwert zur" + ue + "cksetzen: "));
+
+		// Switch the open editor to English
+		TEST_ASSERT(AppSettings::installTranslator(QLocale(QLocale::English)));
+		QApplication::processEvents();
+		QApplication::processEvents();
+		TEST_ASSERT(save->text() == "Save");
+		TEST_ASSERT(cancel->text() == "Cancel");
+		TEST_ASSERT(resetGroup->text() == "Reset group");
+		TEST_ASSERT(filter->placeholderText() == "Filter settings...");
+		TEST_ASSERT(resetTip().startsWith("Reset to default: "));
+		TEST_ASSERT(colourButton->toolTip() == "Choose colour");
+		TEST_ASSERT(keyClear->toolTip() == "Clear shortcut");
+
+		// A rebuilt field gets the current language too
+		row->resetToDefault();
+		QToolButton* newColourButton = editor.findChild<QToolButton*>("colour_button");
+		TEST_ASSERT(newColourButton && newColourButton->toolTip() == "Choose colour");
+
+		// And back to German
+		TEST_ASSERT(AppSettings::installTranslator(QLocale(QLocale::German)));
+		QApplication::processEvents();
+		QApplication::processEvents();
+		TEST_ASSERT(save->text() == "Speichern");
+		TEST_ASSERT(cancel->text() == "Abbrechen");
+		TEST_ASSERT(resetGroup->text() == "Gruppe zur" + ue + "cksetzen");
+		TEST_ASSERT(filter->placeholderText() == "Einstellungen filtern...");
+		TEST_ASSERT(resetTip().startsWith("Auf Standardwert zur" + ue + "cksetzen: "));
+		TEST_ASSERT(editor.findChild<QToolButton*>("colour_button")->toolTip() == "Farbe w" + ae + "hlen");
+		TEST_ASSERT(editor.findChild<QToolButton*>("keySequence_clearButton")->toolTip() == "Tastenk" + ue + "rzel l" + oe + "schen");
+		TEST_ASSERT(editor.findChild<QLineEdit*>("colour_lineEdit")->placeholderText() == "keine Farbe");
 		editor.hide();
 	}
 };

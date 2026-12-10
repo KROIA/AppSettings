@@ -5,6 +5,7 @@
 #include <QWidget>
 #include <QToolButton>
 #include <QStyle>
+#include <QPointer>
 
 
 namespace AppSettings
@@ -51,5 +52,18 @@ namespace AppSettings
 		/// </summary>
 		/// <returns>The new button, owned by this widget</returns>
 		QToolButton* createResetButton();
+
+		/// <summary>
+		/// Sets the widget's own translated texts again. Called on QEvent::LanguageChange
+		/// (AppSettings::installTranslator()). The default sets the reset button's tooltip.
+		/// </summary>
+		virtual void retranslate();
+
+		void changeEvent(QEvent* event) override;
+
+		/// <summary>
+		/// The button made by createResetButton(), nullptr if none.
+		/// </summary>
+		QPointer<QToolButton> m_resetButton;
 	};
 }

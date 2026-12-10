@@ -58,8 +58,12 @@ namespace AppSettings
             /// reapply the changes to field() here.
             /// </summary>
             void inputRebuilt();
+        protected:
+            void changeEvent(QEvent* event) override;
+
         private:
             void clearLayout();
+            void retranslate();
 
             QVBoxLayout* m_layout;
             QVariant m_value;

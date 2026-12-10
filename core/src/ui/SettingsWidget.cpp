@@ -44,13 +44,23 @@ namespace AppSettings
 				m_inputWidget->setValue(m_setting->getValue());
 				m_nameLabel->setToolTip(m_setting->getDescription());
 				m_inputWidget->setToolTip(m_setting->getDescription());
-				m_resetButton->setToolTip(tr("Auf Standardwert zurücksetzen: %1").arg(m_setting->getDefaultValue().toString()));
+				retranslate();
 			}
 			else
 			{
 				m_nameLabel->setText("NULL");
 				m_inputWidget->setValue(QVariant());
 			}
+		}
+
+		void SettingsWidget::retranslate()
+		{
+			if (!m_setting || !m_resetButton)
+			{
+				ISettingsWidget::retranslate();
+				return;
+			}
+			m_resetButton->setToolTip(tr("Auf Standardwert zurücksetzen: %1").arg(m_setting->getDefaultValue().toString()));
 		}
 
 		void SettingsWidget::setInputMinimumWidth(int width)

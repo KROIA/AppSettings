@@ -221,6 +221,13 @@ namespace AppSettings
 				QMessageBox::information(this, tr("Hinweis"), message);
 		}
 
+		void UI_AppSettingsEditor::changeEvent(QEvent* event)
+		{
+			QWidget::changeEvent(event);
+			if (event->type() == QEvent::LanguageChange)
+				ui->retranslateUi(this);
+		}
+
 		void UI_AppSettingsEditor::closeWindow()
 		{
 			hide();

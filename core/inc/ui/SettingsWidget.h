@@ -65,6 +65,12 @@ namespace AppSettings
 			/// </summary>
 			void resetToDefault() override;
 
+		protected:
+			/// <summary>
+			/// Reset tooltip with the default value of the setting.
+			/// </summary>
+			void retranslate() override;
+
 		private slots:
 			void onValueChanged();
 
@@ -74,7 +80,6 @@ namespace AppSettings
 			QHBoxLayout* m_layout;
 			QLabel *m_nameLabel;
 			DynamicInputWidget *m_inputWidget;
-			QToolButton* m_resetButton;
 			bool m_hasChanges = false;
 			
 
