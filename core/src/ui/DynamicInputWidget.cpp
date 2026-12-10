@@ -202,6 +202,13 @@ namespace AppSettings
                     break;
                 }
             }
+            emit inputRebuilt();
+        }
+
+        QWidget* DynamicInputWidget::field() const
+        {
+            QLayoutItem* item = m_layout->itemAt(0);
+            return item ? item->widget() : nullptr;
         }
 
         QVariant DynamicInputWidget::getValue() const
@@ -217,8 +224,7 @@ namespace AppSettings
             }
             if (m_keyEdit)
                 return QVariant::fromValue(m_keyEdit->keySequence());
-            QLayoutItem* item = m_layout->itemAt(0);
-            QWidget *inputWidget = item ? item->widget() : nullptr;
+            QWidget *inputWidget = field();
             if (QSpinBox* spinBox = qobject_cast<QSpinBox*>(inputWidget))
             {
                 value = spinBox->value();

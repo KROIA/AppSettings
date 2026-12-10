@@ -24,6 +24,7 @@ namespace AppSettings
 			m_layout->addWidget(m_resetButton);
 
 			connect(m_inputWidget, &DynamicInputWidget::valueChanged, this, &SettingsWidget::valueChanged);
+			connect(m_inputWidget, &DynamicInputWidget::inputRebuilt, this, &SettingsWidget::inputRebuilt);
 		}
 
 		SettingsWidget::~SettingsWidget()

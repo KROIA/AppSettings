@@ -42,8 +42,22 @@ namespace AppSettings
             /// <param name="allowed">False to force opaque colours</param>
             void setColourAlpha(bool allowed);
 
+            /// <summary>
+            /// Gets the current input field: the editor of the value, or the container of the
+            /// key sequence / colour inputs. setValue() replaces it (see inputRebuilt()).
+            /// </summary>
+            /// <returns>The field, nullptr before the first setValue()</returns>
+            QWidget* field() const;
+
         signals:
             void valueChanged();
+
+            /// <summary>
+            /// Emitted at the end of every setValue() (also by a reset), once the new input field exists.
+            /// Widgets the application customised (object names, tooltips, event filters) were deleted:
+            /// reapply the changes to field() here.
+            /// </summary>
+            void inputRebuilt();
         private:
             void clearLayout();
 

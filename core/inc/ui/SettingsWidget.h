@@ -50,6 +50,12 @@ namespace AppSettings
 		signals:
 			void valueChanged();
 
+			/// <summary>
+			/// Forwards DynamicInputWidget::inputRebuilt() of getInputWidget(): the input field was
+			/// replaced (reset, "Reset group", setValue()). Connect it in the editor's rowCreated handler.
+			/// </summary>
+			void inputRebuilt();
+
 		public slots:
 			void saveSetting() override;
 

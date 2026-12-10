@@ -14,6 +14,8 @@
 #include <QLabel>
 #include <QScrollArea>
 #include <QKeySequence>
+#include <QSpinBox>
+#include <QPointer>
 
 /// <summary>
 /// Checks the group selection, the saved()/cancelled() signals and the selective save of UI_AppSettingsEditor.
@@ -40,6 +42,7 @@ public:
 		ADD_TEST(Test_editor::rowHooks);
 		ADD_TEST(Test_editor::currentGroup);
 		ADD_TEST(Test_editor::filterSignal);
+		ADD_TEST(Test_editor::inputRebuilt);
 	}
 
 private:
@@ -761,6 +764,53 @@ private:
 		editor.setFilterText("");
 		TEST_ASSERT(texts == (QStringList{ "Zoom", "" }));
 		TEST_ASSERT(filter->text().isEmpty() && editor.filterText().isEmpty());
+		editor.hide();
+	}
+
+	TEST_FUNCTION(inputRebuilt)
+	{
+		TEST_START;
+		app();
+
+		Group group("General");
+		TestEditor editor;
+		AppSettings::UI::SettingsWidget* row = nullptr;
+		int rebuilt = 0;
+		QWidget* fieldInHandler = nullptr;
+		QObject::connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::rowCreated,
+			[&](AppSettings::ISetting*, AppSettings::ISettingsWidget* w)
+			{
+				row = dynamic_cast<AppSettings::UI::SettingsWidget*>(w);
+				if (!row)
+					return;
+				AppSettings::UI::SettingsWidget* r = row;
+				QObject::connect(row, &AppSettings::UI::SettingsWidget::inputRebuilt, [&, r]
+					{
+						++rebuilt;
+						fieldInHandler = r->getInputWidget()->field();
+					});
+			});
+		editor.setGroups({ &group });
+		editor.show();
+		QApplication::processEvents();
+		TEST_ASSERT(row);
+		if (!row)
+			return;
+		AppSettings::UI::DynamicInputWidget* input = row->getInputWidget();
+		TEST_ASSERT(qobject_cast<QSpinBox*>(input->field()));
+
+		// Each rebuild emits once, the new field is reachable in the handler
+		QPointer<QWidget> before = input->field();
+		row->resetToDefault(); // the row's reset button
+		TEST_ASSERT(rebuilt == 1 && before.isNull());
+		TEST_ASSERT(fieldInHandler && fieldInHandler == input->field());
+
+		click(editor, "resetGroup_pushButton");
+		TEST_ASSERT(rebuilt == 2);
+
+		input->setValue(QString("text"));
+		TEST_ASSERT(rebuilt == 3);
+		TEST_ASSERT(qobject_cast<QLineEdit*>(fieldInHandler) && fieldInHandler == input->field());
 		editor.hide();
 	}
 };
