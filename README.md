@@ -97,6 +97,14 @@ editor.setFilterWholeTree(true); // default: false
 ```
 Tree items of groups without a match are hidden (a parent stays if a child matches), and if the shown group has no match, the first matching group is selected. A group matches by its name, its rows, or a section title or row. Groups with a custom page match by their name only.
 
+A custom page that keeps the filter field (`showFilter = true`) can filter itself:
+```cpp
+connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::filterChanged, page, &ShortcutsPage::filter);
+QString text = editor.filterText();  // trimmed, as the editor uses it
+editor.setFilterText("zoom");        // filters and emits filterChanged
+```
+`filterChanged` is emitted once per change, after the editor filtered (and, with the whole-tree filter, after it selected another group).
+
 ### Descriptions (tooltips)
 ```cpp
 m_rotate.setDescription("edit.rotate: rotates the selection"); // ISetting::setDescription / getDescription
@@ -130,6 +138,14 @@ While the group is selected, the page replaces the settings list (and the filter
 `setGroupPage(group, nullptr)` removes the page and gives it back to the caller. Every tree item holds its group key as `Qt::UserRole` data.
 `selectGroup` works while the editor is shown (the tree is built on show) and returns false for an unknown group.
 
+To react to the shown group:
+```cpp
+connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::currentGroupChanged, this,
+    [this](const QString& key) { m_resetButton->setEnabled(key == "shortcuts"); });
+QString key = editor.currentGroupKey(); // or editor.currentGroup()
+```
+`currentGroupChanged` is emitted once per change after the group's rows or page are shown: on a tree click, `selectGroup()`, the first group when the editor opens, and when the whole-tree filter selects a match.
+
 ### Row hooks and footers
 ```cpp
 connect(&editor, &AppSettings::UI::UI_AppSettingsEditor::rowCreated, this,
@@ -146,6 +162,14 @@ editor.setGroupFooter(&m_shortcuts, new QPushButton(tr("Reset all shortcuts")));
 ```
 `rowCreated` is emitted once per row when its page is first shown after the editor opened. To replace an input, hide `getInputWidget()` and put your own widget in the layout; write its value with `getInputWidget()->setValue()`, which is what Save stores.
 A footer shows below the group's rows and sections and hides with its page. `setGroupFooter(group, nullptr)` gives it back to the caller.
+
+`getInputWidget()->setValue()`, a row reset and "Reset group" replace the input field, so changes made to it are lost. Reapply them in `inputRebuilt`:
+```cpp
+connect(w, &AppSettings::UI::SettingsWidget::inputRebuilt, w, [w]
+{
+    w->getInputWidget()->field()->setObjectName("folder_lineEdit");
+});
+```
 
 ### Stable keys (translated names)
 A setting or group is saved under its name by default. If the name is translated, a saved file would no longer match after a language switch. Set a fixed key to avoid that:
@@ -178,6 +202,7 @@ AppSettings::installTranslator(QLocale(QLocale::English)); // fixed language
 ```
 For a German locale the German texts are shown. If there is no translation for the locale, English is used and `installTranslator()` returns false.
 The translations are embedded in the library, nothing has to be deployed.
+Calling `installTranslator()` again switches an open editor: its buttons, filter placeholder and row tooltips follow the new language.
 
 To add a language:
 1. Copy `core/translations/appsettings_en.ts` to `appsettings_<language>.ts` (e.g. `appsettings_fr.ts`) and set `language="fr"` in the `TS` tag.
@@ -193,6 +218,7 @@ cmake --build build/x64-Debug --target AppSettings_lupdate
 
 | Version | Date | Notes |
 |---|---|---|
+| [1.5.0](changelogs/1.5.0.md) | 2026-12-10 | `currentGroupChanged`, `filterChanged`, `inputRebuilt` signals and getters; editor follows a language change (GitHub #18–#21) |
 | [1.4.0](changelogs/1.4.0.md) | 2026-12-09 | Row hooks and group footers, whole-tree filter, section options, opaque colours, placeholders, type-safe load (GitHub #11–#17) |
 | [1.3.0](changelogs/1.3.0.md) | 2026-12-09 | Colour settings, descriptions, aligned rows, collapsible sections, custom group pages (GitHub #6–#10) |
 | [1.2.0](changelogs/1.2.0.md) | 2026-12-01 | Stable save keys, `Selection` values, editor group selection, `saved()`/`cancelled()` signals, validator warnings (GitHub #1–#5) |
